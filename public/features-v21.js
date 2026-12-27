@@ -52,8 +52,7 @@
   });
   const gap=parseFloat(getComputedStyle(column).rowGap)||0;
   const fixedHeight=children.reduce((sum,el)=>sum+el.getBoundingClientRect().height,0);
-  const visibleCount=children.length+1;
-  const availableHeight=Math.max(0,column.clientHeight-fixedHeight-gap*Math.max(0,visibleCount-1));
+  const availableHeight=Math.max(0,column.clientHeight-fixedHeight-gap*6);
   const availableWidth=Math.max(0,column.clientWidth-4);
   const edge=Math.max(120,Math.floor(Math.min(availableHeight,availableWidth)));
   root.style.setProperty('--board-edge',edge+'px');
