@@ -85,7 +85,7 @@
   return rows+' '+state.turn+' '+rights+' '+ep+' '+state.halfmove+' '+state.fullmove;
  }
  function resultCode(){
-  if(!window.resultNow)return '*';
+  if(typeof resultNow==='undefined'||!resultNow)return '*';
   if(resultNow.winner==='w')return '1-0';
   if(resultNow.winner==='b')return '0-1';
   return '1/2-1/2';
