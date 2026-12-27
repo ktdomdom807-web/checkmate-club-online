@@ -725,7 +725,7 @@ function loadStaticAsset(file, callback) {
     const ext = path.extname(file).toLowerCase();
     let identity = raw;
     if (ext === '.html') {
-      identity = Buffer.from(raw.toString('utf8').replace('</body>', '<script defer src="/account.js"></script></body>'));
+      identity = Buffer.from(raw.toString('utf8').replace('</head>', '<link rel="stylesheet" href="/premium.css?v=17"></head>').replace('</body>', '<script defer src="/account.js"></script></body>'));
     }
     const mime = staticMime(ext);
     const compressible = /^(text\/|application\/(javascript|json|xml))/.test(mime);
