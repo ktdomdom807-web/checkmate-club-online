@@ -1179,7 +1179,7 @@ $('board').addEventListener('click',e=>{if(Date.now()<suppressClickUntil){suppre
 let pointerDrag=null;
 function clearPointerDrag(){if(pointerDrag?.ghost)pointerDrag.ghost.remove();document.querySelectorAll('.square.drag-source').forEach(x=>x.classList.remove('drag-source'));pointerDrag=null;}
 $('board').addEventListener('pointerdown',e=>{
- const cell=e.target.closest('.square');if(!cell||!canHumanMove())return;const from=Number(cell.dataset.sq),p=position.board[Math.floor(from/8)][from%8];if(!p||colorOf(p)!==position.turn)return;
+ const cell=e.target.closest('.square');if(!cell||!canHumanMove()||(e.pointerType==='mouse'&&e.button!==0))return;try{cell.setPointerCapture(e.pointerId);}catch(_){}const from=Number(cell.dataset.sq),p=position.board[Math.floor(from/8)][from%8];if(!p||colorOf(p)!==position.turn)return;
  const source=cell.querySelector('.piece-img');if(!source)return;const rect=source.getBoundingClientRect();const ghost=source.cloneNode(true);ghost.className='drag-ghost';ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';document.body.appendChild(ghost);
  pointerDrag={id:e.pointerId,from,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,dragged:false,ghost,source};
 
