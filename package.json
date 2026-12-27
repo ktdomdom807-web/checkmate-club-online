@@ -1,8 +1,8 @@
 {
-  "name": "cute-chess-pixel-v19",
-  "version": "19.0.0",
+  "name": "cute-chess-pixel-v21",
+  "version": "21.0.0",
   "private": true,
-  "description": "Cute Chess Pixel with live player profiles, animated pixel-season backgrounds, friends, ranked matchmaking and leaderboards.",
+  "description": "Cute Chess Pixel with responsive board layout, game review, PGN/FEN tools, live profiles and ranked matchmaking.",
   "main": "server.cjs",
   "scripts": {
     "start": "node server.cjs",
