@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:18
@@ -75,4 +75,4 @@ jobs:
           BASE_URL: http://127.0.0.1:3000
       - name: Show application logs on failure
         if: failure()
-        run: cat /tmp/checkmate-club.log
+        run: test ! -f /tmp/checkmate-club.log || cat /tmp/checkmate-club.log
