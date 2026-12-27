@@ -112,6 +112,12 @@
 
   const el = id => overlay.querySelector('#' + id);
   const state = { profile: null, tab: 'signin', syncing: false, applyingServer: false, syncTimer: null, unavailable: false };
+  // A full-screen sign-in gate also blocks keyboard shortcuts from reaching the game.
+  document.addEventListener('keydown', event => {
+    if (state.profile) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 
   function setStatus(message, isError) {
     const node = el('cmcAccountStatus');
