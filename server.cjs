@@ -449,7 +449,7 @@ function requireRoom(p, res) {
   if (!room) { fail(res, 'You are not in an active room.', 409); return null; }
   return room;
 }
-function applyPlayerMove(player, body, res) {
+async function applyPlayerMove(player, body, res) {
   const room = requireRoom(player, res); if (!room) return;
   settleClock(room);
   if (room.result) return fail(res, 'The game has ended.', 409);
