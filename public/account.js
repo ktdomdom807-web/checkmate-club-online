@@ -114,7 +114,8 @@
   const state = { profile: null, tab: 'signin', syncing: false, applyingServer: false, syncTimer: null, unavailable: false };
   // A full-screen sign-in gate also blocks keyboard shortcuts from reaching the game.
   document.addEventListener('keydown', event => {
-    if (state.profile) return;
+    if (state.profile || event.target?.closest?.('input,textarea,select,button,[contenteditable="true"]')) return;
+    if (['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
