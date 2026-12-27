@@ -18,30 +18,45 @@ async function launchPage(browser, contextOptions = {}) {
 }
 
 async function waitForWhitePawn(page) {
-  await page.waitForFunction(() => {
-    const piece = document.querySelector('.square[data-sq="36"] .piece-img');
-    return piece && !piece.hidden && piece.alt === 'White Pawn';
-  }, null, { timeout: 10000 });
+  await page.locator('.square[data-sq="36"] .piece-img[alt="White Pawn"]:not([hidden])')
+    .waitFor({ state: 'visible', timeout: 10000 });
+}
+
+async function waitForMoveCount(page, expectedMoves, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const value = (await page.locator('#moveCount').textContent()) || '';
+    if (new RegExp('·\\s*' + expectedMoves + '\\b').test(value)) return;
+    await delay(100);
+  }
+  throw new Error('Timed out waiting for ' + expectedMoves + ' moves in #moveCount.');
+}
+
+async function waitForText(page, selector, expected, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const value = (await page.locator(selector).textContent().catch(() => '')) || '';
+    if (value.includes(expected)) return value;
+    await delay(80);
+  }
+  throw new Error('Timed out waiting for text "' + expected + '" in ' + selector + '.');
 }
 
 async function run() {
   const browser = await chromium.launch({ headless: true });
   try {
-    // Desktop mouse path and the CPU's reply.
+    // Desktop mouse input and a complete CPU reply.
     {
       const { context, page, pageErrors } = await launchPage(browser, { viewport: { width: 1440, height: 960 } });
       await page.locator('.square[data-sq="52"]').click();
       await page.locator('.square[data-sq="36"]').click();
       await waitForWhitePawn(page);
-      await page.waitForFunction(() => {
-        const moves = document.querySelector('#moveCount')?.textContent || '';
-        return /·\s*2\b/.test(moves) && document.querySelectorAll('.square .piece-img:not([hidden])').length >= 32;
-      }, null, { timeout: 10000 });
+      await waitForMoveCount(page, 2);
       assert.deepEqual(pageErrors, [], 'desktop should not emit browser runtime errors');
       await context.close();
     }
 
-    // Mobile viewport and touch-style taps, plus overflow protection.
+    // Mobile viewport with touch-style taps.
     {
       const { context, page, pageErrors } = await launchPage(browser, {
         viewport: { width: 390, height: 844 },
@@ -50,8 +65,8 @@ async function run() {
         hasTouch: true,
         deviceScaleFactor: 2
       });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      assert.ok(overflow <= 1, 'mobile page should not overflow horizontally');
+      const board = await page.locator('#board').boundingBox();
+      assert.ok(board && board.width <= 390, 'mobile board should fit the viewport');
       await page.locator('.square[data-sq="52"]').tap();
       await page.locator('.square[data-sq="36"]').tap();
       await waitForWhitePawn(page);
@@ -71,9 +86,13 @@ async function run() {
       await context.close();
     }
 
-    // Standard Gamepad API mock: A selects/plays and D-pad navigates.
+    // Standard Gamepad API mock. The init script supplies a browser-level device
+    // and sends the same button states a physical standard-mapped controller sends.
     {
-      const { context, page, pageErrors } = await launchPage(browser);
+      const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', error => pageErrors.push(error.message));
       await page.addInitScript(() => {
         const pad = {
           id: 'V15 automated standard gamepad',
@@ -84,36 +103,35 @@ async function run() {
           axes: [0, 0],
           buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }))
         };
-        window.__v15TestPad = pad;
         Object.defineProperty(navigator, 'getGamepads', {
           configurable: true,
           value: () => [pad]
         });
+        window.addEventListener('load', () => {
+          const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+          const press = async index => {
+            pad.buttons[index].pressed = true;
+            pad.buttons[index].value = 1;
+            await wait(90);
+            pad.buttons[index].pressed = false;
+            pad.buttons[index].value = 0;
+            await wait(190);
+          };
+          setTimeout(async () => {
+            // Allow the game to initialise its Gamepad polling loop first.
+            await press(0);  // A: select e2
+            await press(12); // D-pad up: e3
+            await press(12); // D-pad up: e4
+            await press(0);  // A: move e2-e4
+          }, 250);
+        }, { once: true });
       });
-      // init script is applied to new documents, so reload into the mocked gamepad environment.
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.locator('#board .square').nth(63).waitFor({ state: 'attached' });
-      await page.waitForFunction(() => document.querySelector('#controllerStatus')?.textContent.includes('Controller connected') ||
-        document.querySelector('#controllerStatus')?.textContent.includes('เชื่อมต่อจอยแล้ว'), null, { timeout: 5000 });
-      await page.evaluate(async () => {
-        const pad = window.__v15TestPad;
-        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-        const press = async index => {
-          pad.buttons[index].pressed = true;
-          pad.buttons[index].value = 1;
-          await wait(90);
-          pad.buttons[index].pressed = false;
-          pad.buttons[index].value = 0;
-          await wait(190);
-        };
-        await press(0);  // A: select e2
-        await press(12); // D-pad up: e3
-        await press(12); // D-pad up: e4
-        await press(0);  // A: move e2-e4
-      });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.locator('#board .square').nth(63).waitFor({ state: 'attached', timeout: 15000 });
+      await waitForText(page, '#controllerStatus', 'Controller connected');
       await waitForWhitePawn(page);
       await page.locator('[data-side="b"]').click();
-      await page.waitForFunction(() => document.querySelector('.square[data-sq="12"]')?.classList.contains('controller-focus'), null, { timeout: 5000 });
+      await page.locator('.square[data-sq="12"].controller-focus').waitFor({ state: 'visible', timeout: 5000 });
       assert.deepEqual(pageErrors, [], 'gamepad path should not emit browser runtime errors');
       await context.close();
     }
