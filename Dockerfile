@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json ./
 COPY assemble.cjs ./
 COPY server.cjs chess-engine.cjs ./
-COPY public ./public
+COPY source ./source
 RUN node assemble.cjs
 ENV NODE_ENV=production
 ENV PORT=3000
