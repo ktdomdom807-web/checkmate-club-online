@@ -12,7 +12,7 @@ const BASE = rawBase.endsWith('/') ? rawBase.slice(0, -1) : rawBase;
   assert.equal(page.status, 200);
   assert.ok((page.headers.get('content-type') || '').includes('text/html'));
   const html = await page.text();
-  for (const marker of ['/api/quick-match', '/api/create-room', '/api/join-room', '/api/auth/me', 'CHECKMATE CLUB']) {
+  for (const marker of ['/api/quick-match', '/api/create-room', '/api/join-room', 'CHECKMATE CLUB', '/account.js']) {
     assert.ok(html.includes(marker), 'Missing ' + marker);
   }
   const accountUi = await fetch(BASE + '/account.js');
