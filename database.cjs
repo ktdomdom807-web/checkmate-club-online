@@ -88,7 +88,7 @@ async function initializeDatabase() {
     )`,
     'CREATE INDEX IF NOT EXISTS game_history_white_idx ON game_history(white_account_id, finished_at DESC)',
     'CREATE INDEX IF NOT EXISTS game_history_black_idx ON game_history(black_account_id, finished_at DESC)'
-  ].join('\n');
+  ].join(';\n') + ';';
 
   await pool.query(schema);
   await pool.query('DELETE FROM account_sessions WHERE expires_at <= NOW()');
