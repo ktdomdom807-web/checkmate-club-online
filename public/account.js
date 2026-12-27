@@ -39,6 +39,12 @@
     '.cmc-account-secondary{border:1px solid #42684d;border-radius:10px;padding:10px;background:#193624;color:#e9f8ed;font-size:11px;font-weight:850}',
     '.cmc-account-secondary.danger{border-color:#77534b;background:#34211c;color:#ffd5cc}',
     '.cmc-account-note{color:#8eb29a;font-size:10px;line-height:1.5}',
+    '.cmc-account-history{display:grid;gap:7px}',
+    '.cmc-account-game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 10px;border:1px solid #315b40;border-radius:10px;background:#0d2116}',
+    '.cmc-account-game strong{display:block;color:#eaf8ed;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.cmc-account-game small{display:block;margin-top:3px;color:#92b59c;font-size:9px}',
+    '.cmc-account-outcome{font-size:9px;font-weight:950;letter-spacing:.08em}',
+    '.cmc-account-outcome.win{color:#9be5b0}.cmc-account-outcome.loss{color:#ffb2a6}.cmc-account-outcome.draw{color:#ead18e}',
     '@media(max-width:760px){.cmc-account-button{width:36px;min-width:36px;height:34px;padding:0!important;font-size:0!important}.cmc-account-button:before{content:"♙";font-size:17px}.cmc-account-card{padding:16px}.cmc-account-overlay{padding:9px}}'
   ].join('');
   document.head.appendChild(style);
@@ -76,6 +82,7 @@
     '  <div class="cmc-account-identity"><div class="cmc-account-avatar" id="cmcAvatar">♟</div><div><strong id="cmcProfileName">Player</strong><small id="cmcProfileUsername">@player</small></div></div>',
     '  <div class="cmc-account-stats"><div class="cmc-account-stat"><b id="cmcRating">1200</b><span>RATING</span></div><div class="cmc-account-stat"><b id="cmcGames">0</b><span>GAMES</span></div><div class="cmc-account-stat"><b id="cmcWins">0</b><span>WINS</span></div></div>',
     '  <form class="cmc-account-form" id="cmcProfileForm"><div class="cmc-account-field"><label for="cmcDisplayName">DISPLAY NAME</label><input id="cmcDisplayName" maxlength="18" minlength="2" required></div><button class="cmc-account-secondary" type="submit">SAVE PROFILE</button></form>',
+    '  <section><h3>RECENT ONLINE MATCHES</h3><div class="cmc-account-history" id="cmcMatchHistory"><p class="cmc-account-note">Your completed online matches will appear here.</p></div></section>',
     '  <p class="cmc-account-note">Online game results are saved to your account. Your local coins and XP sync when you are signed in.</p>',
     '  <div class="cmc-account-actions"><button class="cmc-account-secondary danger" id="cmcLogout" type="button">SIGN OUT</button></div>',
     ' </section>',
@@ -161,6 +168,44 @@
   } catch (_) {
   }
 
+  async function loadMatchHistory() {
+    const host = el('cmcMatchHistory');
+    if (!state.profile) return;
+    host.textContent = 'Loading recent matches…';
+    try {
+      const response = await fetch('/api/auth/history', { credentials: 'same-origin', cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok === false) throw new Error(data.error || 'Could not load match history.');
+      host.replaceChildren();
+      if (!data.games || !data.games.length) {
+        const empty = document.createElement('p');
+        empty.className = 'cmc-account-note';
+        empty.textContent = 'No completed online matches yet.';
+        host.appendChild(empty);
+        return;
+      }
+      for (const game of data.games) {
+        const row = document.createElement('div');
+        row.className = 'cmc-account-game';
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = 'vs ' + (game.opponent || 'Opponent');
+        const meta = document.createElement('small');
+        const date = new Date(game.finishedAt);
+        meta.textContent = (game.mode === 'private' ? 'Private room' : 'Quick Match') + ' · ' +
+          (Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString());
+        info.append(title, meta);
+        const outcome = document.createElement('span');
+        outcome.className = 'cmc-account-outcome ' + (game.outcome || 'draw');
+        outcome.textContent = String(game.outcome || 'draw').toUpperCase();
+        row.append(info, outcome);
+        host.appendChild(row);
+      }
+    } catch (error) {
+      host.textContent = error.message;
+    }
+  }
+
   function renderProfile() {
     const profile = state.profile;
     const signedIn = !!profile;
@@ -169,6 +214,7 @@
     accountButton.textContent = signedIn ? profile.displayName : 'SIGN IN';
     accountButton.title = signedIn ? 'Signed in as ' + profile.username : 'Sign in or create an account';
     if (!signedIn) return;
+    loadMatchHistory();
     el('cmcProfileName').textContent = profile.displayName;
     el('cmcProfileUsername').textContent = '@' + profile.username;
     el('cmcAvatar').textContent = (profile.displayName || '♟').trim().charAt(0).toUpperCase() || '♟';
