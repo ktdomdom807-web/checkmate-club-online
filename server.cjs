@@ -528,8 +528,7 @@ function handleApi(req, res, url) {
     });
   }
   if (url.pathname === '/api/health' && req.method === 'GET') {
-    if (db.pool && !db.isReady()) return json(res, 503, { ok: false, name: 'Checkmate Club Online', version: 14, database: 'starting' });
-    return json(res, 200, { ok: true, name: 'Checkmate Club Online', version: 14, database: db.isReady() ? 'connected' : 'not-configured' });
+    return json(res, 200, { ok: true, name: 'Checkmate Club Online', version: 14, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
   }
   if (url.pathname === '/api/poll' && req.method === 'GET') {
     const token = tokenFrom(req), p = getPlayer(token);
@@ -711,8 +710,24 @@ server.requestTimeout = 30_000;
 server.keepAliveTimeout = 5_000;
 async function startServer() {
   if (db.pool) {
-    await db.initializeDatabase();
-    await restorePersistentRooms();
+    try {
+      await db.initializeDatabase();
+      await restorePersistentRooms();
+    } catch (error) {
+      console.error('[startup] PostgreSQL is unavailable; guest play will remain online while account services are paused:', error.message);
+      const retry = setInterval(async () => {
+        if (db.isReady()) return clearInterval(retry);
+        try {
+          await db.initializeDatabase();
+          await restorePersistentRooms();
+          console.log('[database] PostgreSQL recovered.');
+          clearInterval(retry);
+        } catch (retryError) {
+          console.error('[database] retry failed:', retryError.message);
+        }
+      }, 30000);
+      retry.unref?.();
+    }
   }
   server.listen(PORT, HOST, () => console.log('Checkmate Club Online V14 listening on http://' + HOST + ':' + PORT));
 }
