@@ -1,8 +1,8 @@
 {
-  "name": "checkmate-club-online-v16",
-  "version": "16.0.0",
+  "name": "checkmate-club-online-v17",
+  "version": "17.0.0",
   "private": true,
-  "description": "Checkmate Club Online with mandatory player accounts, premium profiles and cross-device online play",
+  "description": "Checkmate Club Online with premium responsive UI, mandatory player accounts and cross-device online play",
   "main": "server.cjs",
   "scripts": {
     "start": "node server.cjs",
