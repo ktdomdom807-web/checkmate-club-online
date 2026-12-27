@@ -817,7 +817,7 @@ function loadStaticAsset(file, callback) {
     const ext = path.extname(file).toLowerCase();
     let identity = raw;
     if (ext === '.html') {
-      identity = Buffer.from(raw.toString('utf8').replace('</head>', '<link rel="stylesheet" href="/premium.css?v=19"><link rel="stylesheet" href="/v20.css?v=20"><link rel="stylesheet" href="/v21.css?v=21"></head>').replace('</body>', '<script defer src="/account.js?v=18"></script><script defer src="/social.js?v=19"></script><script defer src="/ambience.js?v=20"></script><script defer src="/features-v21.js?v=21"></script></body>'));
+      identity = Buffer.from(raw.toString('utf8').replace('</head>', '<link rel="stylesheet" href="/premium.css?v=19"><link rel="stylesheet" href="/v20.css?v=20"><link rel="stylesheet" href="/v22.css?v=22"></head>').replace('</body>', '<script defer src="/account.js?v=18"></script><script defer src="/social.js?v=19"></script><script defer src="/ambience.js?v=20"></script><script defer src="/features-v22.js?v=22"></script></body>'));
     }
     const mime = staticMime(ext);
     const compressible = /^(text\/|application\/(javascript|json|xml))/.test(mime);
@@ -900,7 +900,7 @@ async function startServer() {
       retry.unref?.();
     }
   }
-  server.listen(PORT, HOST, () => console.log('Cute Chess Pixel V21 listening on http://' + HOST + ':' + PORT));
+  server.listen(PORT, HOST, () => console.log('Cute Chess Pixel V22 listening on http://' + HOST + ':' + PORT));
 }
 startServer().catch(error => {
   console.error('[startup] database initialization failed:', error.message);
