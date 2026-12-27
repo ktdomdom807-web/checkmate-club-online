@@ -35,10 +35,10 @@ const featuresV21File = path.join(__dirname, 'public/features-v21.js');
 if (!fs.existsSync(v21CssFile) || !fs.existsSync(featuresV21File)) throw new Error('Missing V21 layout or game tools.');
 const v21Css = fs.readFileSync(v21CssFile, 'utf8');
 const featuresV21Js = fs.readFileSync(featuresV21File, 'utf8');
-for (const marker of ['.board-column{', '.cp-review-overlay{', 'body.cp-drawer-menu', '.cp-game-tools{']) {
+for (const marker of ['.board-column{', '.board-column>#onlineMatchbar{grid-row:2}', '.board-column>.board-frame{grid-row:4}', '.cp-review-overlay{', 'body.cp-drawer-menu', '.cp-game-tools{']) {
   if (!v21Css.includes(marker)) throw new Error('V21 layout validation failed: missing ' + marker);
 }
-for (const marker of ['GAME REVIEW', 'DOWNLOAD PGN', 'COPY FEN', 'ResizeObserver', 'currentFen']) {
+for (const marker of ['GAME REVIEW', 'DOWNLOAD PGN', 'COPY FEN', 'ResizeObserver', 'currentFen', 'gap*6']) {
   if (!featuresV21Js.includes(marker)) throw new Error('V21 game tools validation failed: missing ' + marker);
 }
 new vm.Script(featuresV21Js, { filename: 'public/features-v21.js' });
