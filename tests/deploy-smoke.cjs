@@ -29,7 +29,7 @@ function rawRequest(path, headers = {}) {
   assert.equal(health.status, 200);
   const h = await health.json();
   assert.equal(h.ok, true);
-  assert.equal(h.version, 15);
+  assert.equal(h.version, 17);
 
   const anonymousSession = await fetch(BASE + '/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: '00000000-0000-4000-8000-000000000016', name: 'Guest' }) });
   assert.equal(anonymousSession.status, 401, 'anonymous online sessions must be rejected');
