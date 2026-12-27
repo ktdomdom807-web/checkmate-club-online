@@ -31,11 +31,13 @@ function rawRequest(path, headers = {}) {
   assert.equal(h.ok, true);
   assert.equal(h.version, 15);
 
+  const anonymousSession = await fetch(BASE + '/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: '00000000-0000-4000-8000-000000000016', name: 'Guest' }) });
+  assert.equal(anonymousSession.status, 401, 'anonymous online sessions must be rejected');
   const page = await fetch(BASE + '/');
   assert.equal(page.status, 200);
   assert.ok((page.headers.get('content-type') || '').includes('text/html'));
   const html = await page.text();
-  for (const marker of ['/api/quick-match', '/api/create-room', '/api/join-room', 'CHECKMATE CLUB', '/account.js', 'V15']) {
+  for (const marker of ['/api/quick-match', '/api/create-room', '/api/join-room', 'CHECKMATE CLUB', '/account.js', 'V16']) {
     assert.ok(html.includes(marker), 'Missing ' + marker);
   }
 
@@ -59,5 +61,5 @@ function rawRequest(path, headers = {}) {
   assert.equal(cached.status, 304, 'matching ETag should return Not Modified');
   assert.equal(cached.body.length, 0);
 
-  console.log('V15 deployment, static assets, gzip transfer and ETag cache tests passed.');
+  console.log('V16 deployment, static assets, gzip transfer and ETag cache tests passed.');
 })().catch(error => { console.error(error); process.exit(1); });
