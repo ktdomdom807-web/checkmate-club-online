@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const Engine = require('./chess-engine.cjs');
 const db = require('./database.cjs');
 const Auth = require('./auth.cjs');
@@ -529,7 +530,7 @@ function handleApi(req, res, url) {
     });
   }
   if (url.pathname === '/api/health' && req.method === 'GET') {
-    return json(res, 200, { ok: true, name: 'Checkmate Club Online', version: 14, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
+    return json(res, 200, { ok: true, name: 'Checkmate Club Online', version: 15, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
   }
   if (url.pathname === '/api/poll' && req.method === 'GET') {
     const token = tokenFrom(req), p = getPlayer(token);
@@ -693,23 +694,80 @@ function handleApi(req, res, url) {
     return fail(res, 'Unknown API endpoint.', 404);
   }).catch(err => fail(res, err.message || 'Bad request.', err.status || 400));
 }
+const staticAssetCache = new Map();
+const STATIC_SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'Content-Security-Policy': "default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:"
+};
+function staticMime(ext) {
+  return ext === '.html' ? 'text/html; charset=utf-8'
+    : ext === '.css' ? 'text/css; charset=utf-8'
+    : ext === '.js' ? 'text/javascript; charset=utf-8'
+    : ext === '.png' ? 'image/png'
+    : ext === '.webp' ? 'image/webp'
+    : ext === '.svg' ? 'image/svg+xml'
+    : 'application/octet-stream';
+}
+function loadStaticAsset(file, callback) {
+  const cached = staticAssetCache.get(file);
+  if (cached) return callback(null, cached);
+  fs.readFile(file, (err, raw) => {
+    if (err) return callback(err);
+    const ext = path.extname(file).toLowerCase();
+    let identity = raw;
+    if (ext === '.html') {
+      identity = Buffer.from(raw.toString('utf8').replace('</body>', '<script defer src="/account.js"></script></body>'));
+    }
+    const mime = staticMime(ext);
+    const compressible = /^(text\/|application\/(javascript|json|xml))/.test(mime);
+    const gzip = compressible && identity.length >= 1024
+      ? zlib.gzipSync(identity, { level: zlib.constants.Z_BEST_SPEED })
+      : null;
+    const etag = 'W/"' + crypto.createHash('sha256').update(identity).digest('hex') + '"';
+    const value = { identity, gzip, etag, mime, ext };
+    staticAssetCache.set(file, value);
+    callback(null, value);
+  });
+}
+function acceptsGzip(header) {
+  return String(header || '').split(',').some(part => {
+    const fields = part.trim().split(';').map(value => value.trim());
+    const coding = fields.shift().toLowerCase();
+    const quality = fields.find(value => /^q=/i.test(value));
+    return (coding === 'gzip' || coding === '*') && (!quality || Number(quality.slice(2)) > 0);
+  });
+}
 function serveStatic(req, res, url) {
   let pathname;
   try { pathname = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname); }
   catch { return fail(res, 'Not found.', 404); }
   const root = path.resolve(PUBLIC_DIR), file = path.resolve(root, `.${pathname}`);
   if (file !== root && !file.startsWith(root + path.sep)) return fail(res, 'Not found.', 404);
-  fs.readFile(file, (err, data) => {
+  loadStaticAsset(file, (err, asset) => {
     if (err) return fail(res, 'Not found.', 404);
-    const ext = path.extname(file).toLowerCase();
-    if (ext === '.html') {
-      const html = data.toString('utf8').replace('</body>', '<script defer src="/account.js"></script></body>');
-      data = Buffer.from(html);
+    const useGzip = !!asset.gzip && acceptsGzip(req.headers['accept-encoding']);
+    const body = useGzip ? asset.gzip : asset.identity;
+    const cacheControl = asset.ext === '.html' || asset.ext === '.js' || asset.ext === '.css'
+      ? 'no-cache'
+      : 'public, max-age=3600';
+    const headers = {
+      ...STATIC_SECURITY_HEADERS,
+      'Content-Type': asset.mime,
+      'Cache-Control': cacheControl,
+      'ETag': asset.etag,
+      'Vary': 'Accept-Encoding',
+      'Content-Length': body.length
+    };
+    if (useGzip) headers['Content-Encoding'] = 'gzip';
+    const validators = String(req.headers['if-none-match'] || '').split(',').map(value => value.trim());
+    if (validators.includes('*') || validators.includes(asset.etag)) {
+      delete headers['Content-Length'];
+      return res.writeHead(304, headers).end();
     }
-    const mime = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.css' ? 'text/css; charset=utf-8' : ext === '.js' ? 'text/javascript; charset=utf-8' : ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.svg' ? 'image/svg+xml' : 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': mime, 'Content-Length': data.length, 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:" });
+    res.writeHead(200, headers);
     if (req.method === 'HEAD') return res.end();
-    res.end(data);
+    res.end(body);
   });
 }
 const server = http.createServer((req, res) => {
@@ -742,7 +800,7 @@ async function startServer() {
       retry.unref?.();
     }
   }
-  server.listen(PORT, HOST, () => console.log('Checkmate Club Online V14 listening on http://' + HOST + ':' + PORT));
+  server.listen(PORT, HOST, () => console.log('Checkmate Club Online V15 listening on http://' + HOST + ':' + PORT));
 }
 startServer().catch(error => {
   console.error('[startup] database initialization failed:', error.message);

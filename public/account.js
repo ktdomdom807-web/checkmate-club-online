@@ -100,8 +100,18 @@
     node.classList.toggle('error', !!isError);
   }
 
+  async function fetchWithTimeout(path, options = {}, timeoutMs = 10000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(path, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function api(path, body) {
-    const response = await fetch(path, {
+    const response = await fetchWithTimeout(path, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -141,22 +151,47 @@
     }
   }
 
+  let pendingProgress = null;
+
   async function saveProgress(progress) {
-    if (!state.profile || state.applyingServer || state.syncing) return;
+    if (!state.profile || state.applyingServer) return;
+    const accountId = state.profile.id;
+    pendingProgress = progress || localProgress();
+    if (state.syncing) return;
+
     state.syncing = true;
+    let failed = false;
     try {
-      const result = await api('/api/auth/progress', { progress: progress || {} });
-      if (result.profile) state.profile = result.profile;
-    } catch (_) {
+      while (state.profile && state.profile.id === accountId && pendingProgress) {
+        const snapshot = pendingProgress;
+        pendingProgress = null;
+        try {
+          const result = await api('/api/auth/progress', { progress: snapshot });
+          if (state.profile && state.profile.id === accountId && result.profile) state.profile = result.profile;
+        } catch (_) {
+          pendingProgress = pendingProgress || snapshot;
+          failed = true;
+          break;
+        }
+      }
     } finally {
       state.syncing = false;
+      if (pendingProgress && state.profile && state.profile.id === accountId && !state.syncTimer) {
+        state.syncTimer = setTimeout(() => {
+          state.syncTimer = null;
+          saveProgress(pendingProgress || localProgress());
+        }, failed ? 4000 : 1000);
+      }
     }
   }
 
   function scheduleProgressSync() {
     if (!state.profile || state.applyingServer) return;
     if (state.syncTimer) clearTimeout(state.syncTimer);
-    state.syncTimer = setTimeout(() => saveProgress(localProgress()), 1200);
+    state.syncTimer = setTimeout(() => {
+      state.syncTimer = null;
+      saveProgress(localProgress());
+    }, 1200);
   }
 
   try {
@@ -173,7 +208,7 @@
     if (!state.profile) return;
     host.textContent = 'Loading recent matches…';
     try {
-      const response = await fetch('/api/auth/history', { credentials: 'same-origin', cache: 'no-store' });
+      const response = await fetchWithTimeout('/api/auth/history', { credentials: 'same-origin', cache: 'no-store' }, 12000);
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || 'Could not load match history.');
       host.replaceChildren();
@@ -322,6 +357,9 @@
       let playerToken = '';
       try { playerToken = localStorage.getItem('checkmateClubOnlineToken') || ''; } catch (_) {}
       await api('/api/auth/logout', { playerToken });
+      if (state.syncTimer) clearTimeout(state.syncTimer);
+      state.syncTimer = null;
+      pendingProgress = null;
       state.profile = null;
       renderProfile();
       setStatus('You have signed out.');
@@ -332,7 +370,7 @@
 
   async function loadAccount() {
     try {
-      const response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+      const response = await fetchWithTimeout('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' }, 12000);
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         state.unavailable = true;

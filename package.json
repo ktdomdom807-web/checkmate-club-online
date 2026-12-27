@@ -1,21 +1,25 @@
 {
-  "name": "checkmate-club-online-v14",
-  "version": "14.0.0",
+  "name": "checkmate-club-online-v15",
+  "version": "15.0.0",
   "private": true,
-  "description": "Checkmate Club Online with Quick Match, Private Rooms and server-side chess validation",
+  "description": "Checkmate Club Online with cross-device controls, resilient online play and faster static delivery",
   "main": "server.cjs",
   "scripts": {
     "start": "node server.cjs",
     "build": "node assemble.cjs",
-    "test": "node --check server.cjs && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node tests/perft.cjs",
+    "test": "node --check server.cjs && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node --check tests/browser-smoke.cjs && node tests/perft.cjs",
     "test:online": "node tests/online-smoke.cjs",
     "test:deploy": "node tests/deploy-smoke.cjs",
-    "test:auth": "node tests/auth-smoke.cjs"
+    "test:auth": "node tests/auth-smoke.cjs",
+    "test:browser": "node tests/browser-smoke.cjs"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
     "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "playwright": "1.52.0"
   }
 }

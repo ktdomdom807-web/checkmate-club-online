@@ -1,16 +1,16 @@
-name: V14 CI
+name: V15 Cross-device and Reliability CI
 
 on:
   push:
     branches:
-      - feature/v14-foundation
+      - quality/v15-cross-device-performance
   pull_request:
     branches:
       - main
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:18
@@ -35,11 +35,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install --omit=dev
-      - name: Validate original frontend and V14 account UI
+      - name: Install app and browser-test dependencies
+        run: npm install
+      - name: Install headless Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Validate frontend assets and input support
         run: npm run build
-      - name: Run syntax and chess-engine tests
+      - name: Run syntax and chess-engine perft tests
         run: npm test
       - name: Start application
         shell: bash
@@ -55,11 +57,11 @@ jobs:
           done
           cat /tmp/checkmate-club.log
           exit 1
-      - name: Test deployment and static account UI
+      - name: Test deploy routes, gzip and HTTP caching
         run: npm run test:deploy
         env:
           BASE_URL: http://127.0.0.1:3000
-      - name: Test guest online multiplayer compatibility
+      - name: Test online matchmaking, polling and reconnect
         run: npm run test:online
         env:
           BASE_URL: http://127.0.0.1:3000
@@ -67,6 +69,10 @@ jobs:
         run: npm run test:auth
         env:
           BASE_URL: http://127.0.0.1:3000
+      - name: Test desktop, mobile, keyboard and virtual gamepad
+        run: npm run test:browser
+        env:
+          BASE_URL: http://127.0.0.1:3000
       - name: Show application logs on failure
         if: failure()
-        run: cat /tmp/checkmate-club.log
+        run: test ! -f /tmp/checkmate-club.log || cat /tmp/checkmate-club.log
