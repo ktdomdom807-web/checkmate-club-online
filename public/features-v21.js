@@ -20,6 +20,7 @@
 
  function closeDrawers(){
   body.classList.remove('cp-drawer-menu','cp-drawer-info');
+  left.classList.remove('mobile-open');document.querySelector('.mobile-menu-backdrop')?.classList.remove('show');
   menuBtn.setAttribute('aria-expanded','false');infoBtn.setAttribute('aria-expanded','false');
  }
  function openDrawer(which){
