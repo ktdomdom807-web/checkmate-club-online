@@ -444,6 +444,7 @@ function fail(res, message, status = 400) { json(res, status, { ok: false, error
 function requirePlayer(token, res) {
   const p = getPlayer(token);
   if (!p) { fail(res, 'Session not found. Reconnect and try again.', 401); return null; }
+  if (!p.accountId) { fail(res, 'Sign in to a player account before playing.', 401); return null; }
   markPlayerOnline(p); return p;
 }
 function requireRoom(p, res) {
@@ -534,11 +535,17 @@ function handleApi(req, res, url) {
   }
   if (url.pathname === '/api/poll' && req.method === 'GET') {
     const token = tokenFrom(req), p = getPlayer(token);
-    if (!p) return fail(res, 'Session not found.', 401);
-    markPlayerOnline(p);
-    const since = Math.max(0, Number(url.searchParams.get('since') || 0));
-    const wait = Math.min(POLL_WAIT_MAX, Math.max(0, Number(url.searchParams.get('wait') || POLL_WAIT_MAX)));
-    return pollPlayer(p, since, wait, res);
+    if (!p || !p.accountId) return fail(res, 'Sign in to a player account before playing.', 401);
+    return Auth.getAuthenticatedAccount(req).then(account => {
+      if (!account || Number(account.id) !== Number(p.accountId)) return fail(res, 'Your account session has expired. Please sign in again.', 401);
+      markPlayerOnline(p);
+      const since = Math.max(0, Number(url.searchParams.get('since') || 0));
+      const wait = Math.min(POLL_WAIT_MAX, Math.max(0, Number(url.searchParams.get('wait') || POLL_WAIT_MAX)));
+      pollPlayer(p, since, wait, res);
+    }).catch(error => {
+      console.error('[auth] online poll validation failed:', error.message);
+      fail(res, 'Could not verify your account session.', 503);
+    });
   }
   if (req.method !== 'POST') return fail(res, 'Method not allowed.', 405);
   readBody(req).then(async body => {
@@ -546,13 +553,14 @@ function handleApi(req, res, url) {
     if (url.pathname === '/api/session') {
       if (!/^[a-f0-9-]{24,80}$/i.test(token)) return fail(res, 'Invalid session token.', 400);
       if (!rateAllowed(req, 'session', 40, 60_000, token)) return fail(res, 'Too many session requests. Try again shortly.', 429);
+      const account = await Auth.getAuthenticatedAccount(req);
+      if (!account) return fail(res, 'Create an account or sign in before playing.', 401);
       prunePlayers();
       if (!players.has(token) && players.size >= MAX_PLAYERS) return fail(res, 'The server is full right now. Please try again later.', 503);
-      const account = await Auth.getAuthenticatedAccount(req);
       let p = players.get(token);
-      if (!p) { p = { token, name: safeName(account?.display_name || body.name), accountId: account ? Number(account.id) : null, lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' }; players.set(token, p); }
-      else { p.name = safeName(account?.display_name || body.name || p.name); if (account) p.accountId = Number(account.id); markPlayerOnline(p); }
-      if (account) { p.accountId = Number(account.id); p.name = safeName(account.display_name); }
+      if (p && p.accountId && Number(p.accountId) !== Number(account.id)) return fail(res, 'This game session belongs to another account. Sign out and create a new session.', 409);
+      if (!p) { p = { token, name: safeName(account.display_name), accountId: Number(account.id), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' }; players.set(token, p); }
+      else { p.name = safeName(account.display_name); p.accountId = Number(account.id); markPlayerOnline(p); }
       await persistOnlinePlayer(p);
       const room = roomForPlayer(p);
       if (room) {
