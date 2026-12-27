@@ -17,6 +17,23 @@
     '.cmc-account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}',
     '.cmc-account-tabs button{border:1px solid #355b42;border-radius:10px;padding:10px;background:#10251a;color:#b8d6c0;font-weight:850;font-size:11px}',
     '.cmc-account-tabs button.active{background:linear-gradient(120deg,#286d46,#17442d);border-color:#81c899;color:#f4fff5}',
+    '.cmc-account-card{border-color:#a97836;background:radial-gradient(ellipse at 50% 0%,#503019 0,transparent 62%),linear-gradient(155deg,#28190f,#160e09)!important;color:#fff2dc}',
+    '.cmc-account-kicker{color:#f3c46c}.cmc-account-close{border-color:#80552b;background:#2b1a0e;color:#ffe9c4}',
+    '.cmc-account-tabs button{border-color:#684522;background:#21140b;color:#e2c69d}.cmc-account-tabs button.active{background:linear-gradient(120deg,#9a5c1c,#60340f);border-color:#f0bd61;color:#fff4d8}',
+    '.cmc-account-field label{color:#e3bf8c}.cmc-account-field input{border-color:#76502b;background:#130c07;color:#fff4e4}.cmc-account-field input:focus{border-color:#f2bf60;box-shadow:0 0 0 2px #e8aa3b30}',
+    '.cmc-account-submit{background:linear-gradient(120deg,#ffe18b,#f4ad38 58%,#cf711d);color:#2a1708;box-shadow:0 8px 24px #c778242e}',
+    '.cmc-account-status{color:#e8c98f}.cmc-account-status.error{color:#ffb4a5}',
+    '.cmc-account-identity{border-color:#76502b;background:linear-gradient(120deg,#3c2411,#211308)}.cmc-account-avatar{background:linear-gradient(145deg,#bd7b2c,#63360f);color:#fff4d7}',
+    '.cmc-account-stat{border-color:#684522;background:#1c1109}.cmc-account-stat b{color:#ffd779}.cmc-account-stat span,.cmc-account-profile h3{color:#d2ad7d}',
+    '.cmc-account-secondary{border-color:#80552b;background:#39230f;color:#ffedcf}.cmc-account-secondary.danger{border-color:#805047;background:#321a14;color:#ffd5cc}',
+    '.cmc-account-game{border-color:#684522;background:#1c1109}.cmc-account-game strong{color:#fff0d5}.cmc-account-game small,.cmc-account-note{color:#c6a47a}',
+    '.cmc-account-social{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px}',
+    '.cmc-account-social button{min-width:0;border:1px solid #80572f;border-radius:10px;padding:10px 4px;background:linear-gradient(145deg,#382312,#211308);color:#ffedcf;font-size:10px;font-weight:900}',
+    '.cmc-account-social button:active{transform:translateY(1px)}.cmc-account-social button span{display:block;font-size:15px;margin-bottom:3px}',
+    '.cmc-account-divider{display:flex;align-items:center;gap:9px;margin:10px 0;color:#b9976e;font-size:9px;font-weight:800;letter-spacing:.12em}.cmc-account-divider:before,.cmc-account-divider:after{content:"";height:1px;flex:1;background:#694522}',
+    '.cmc-account-playerid{display:block;margin-top:4px;color:#f0c77d!important;font-size:9px!important;letter-spacing:.08em}',
+    '.cmc-account-overlay.auth-required .cmc-account-close{display:none}.cmc-account-overlay.auth-required .cmc-account-card{border-color:#d39b48;box-shadow:0 25px 100px #000e,0 0 0 1px #e3b75a22}',
+    '@media(max-width:420px){.cmc-account-social button{font-size:9px;padding:9px 2px}}',
     '.cmc-account-form{display:grid;gap:10px}',
     '.cmc-account-field label{display:block;margin:0 0 6px;color:#b7d5c0;font-size:10px;font-weight:800;letter-spacing:.05em}',
     '.cmc-account-field input{width:100%;border:1px solid #3d664b;border-radius:10px;padding:11px 12px;background:#091b11;color:#f5fff7;font:inherit;font-size:13px;outline:none}',
@@ -65,6 +82,8 @@
     ' <header class="cmc-account-head"><div><div class="cmc-account-kicker">CHECKMATE CLUB · PLAYER ACCOUNT</div><h2 id="cmcAccountTitle">Your account</h2></div><button class="cmc-account-close" id="cmcAccountClose" type="button" aria-label="Close">×</button></header>',
     ' <div id="cmcAccountForms">',
     '  <div class="cmc-account-tabs"><button id="cmcSignInTab" class="active" type="button">SIGN IN</button><button id="cmcRegisterTab" type="button">CREATE ACCOUNT</button></div>',
+    '  <div class="cmc-account-social" aria-label="Social sign in"><button type="button" data-provider="google"><span>G</span>Google</button><button type="button" data-provider="apple"><span>●</span>Apple</button><button type="button" data-provider="facebook"><span>f</span>Facebook</button></div>',
+    '  <div class="cmc-account-divider">OR USE YOUR PLAYER ACCOUNT</div>',
     '  <form class="cmc-account-form" id="cmcSignInForm">',
     '   <div class="cmc-account-field"><label for="cmcLoginUsername">USERNAME</label><input id="cmcLoginUsername" name="username" maxlength="18" minlength="3" autocomplete="username" required></div>',
     '   <div class="cmc-account-field"><label for="cmcLoginPassword">PASSWORD</label><input id="cmcLoginPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required></div>',
@@ -79,7 +98,7 @@
     '  </form>',
     ' </div>',
     ' <section class="cmc-account-profile" id="cmcAccountProfile" hidden>',
-    '  <div class="cmc-account-identity"><div class="cmc-account-avatar" id="cmcAvatar">♟</div><div><strong id="cmcProfileName">Player</strong><small id="cmcProfileUsername">@player</small></div></div>',
+    '  <div class="cmc-account-identity"><div class="cmc-account-avatar" id="cmcAvatar">♟</div><div><strong id="cmcProfileName">Player</strong><small id="cmcProfileUsername">@player</small><small class="cmc-account-playerid" id="cmcPlayerId">PLAYER ID · CMC-000000000</small></div></div>',
     '  <div class="cmc-account-stats"><div class="cmc-account-stat"><b id="cmcRating">1200</b><span>RATING</span></div><div class="cmc-account-stat"><b id="cmcGames">0</b><span>GAMES</span></div><div class="cmc-account-stat"><b id="cmcWins">0</b><span>WINS</span></div></div>',
     '  <form class="cmc-account-form" id="cmcProfileForm"><div class="cmc-account-field"><label for="cmcDisplayName">DISPLAY NAME</label><input id="cmcDisplayName" maxlength="18" minlength="2" required></div><button class="cmc-account-secondary" type="submit">SAVE PROFILE</button></form>',
     '  <section><h3>RECENT ONLINE MATCHES</h3><div class="cmc-account-history" id="cmcMatchHistory"><p class="cmc-account-note">Your completed online matches will appear here.</p></div></section>',
@@ -252,6 +271,7 @@
     loadMatchHistory();
     el('cmcProfileName').textContent = profile.displayName;
     el('cmcProfileUsername').textContent = '@' + profile.username;
+    el('cmcPlayerId').textContent = 'PLAYER ID · CMC-' + String(profile.id || 0).padStart(9, '0');
     el('cmcAvatar').textContent = (profile.displayName || '♟').trim().charAt(0).toUpperCase() || '♟';
     el('cmcRating').textContent = Number(profile.rating || 1200).toLocaleString();
     el('cmcGames').textContent = Number(profile.gamesPlayed || 0).toLocaleString();
@@ -263,6 +283,7 @@
 
   function activate(profile, message) {
     state.profile = profile;
+    overlay.classList.remove('auth-required');
     renderProfile();
     setStatus(message || 'Signed in. Your profile is ready.');
     applyProfileProgress(profile);
@@ -293,15 +314,23 @@
   }
 
   function closeModal() {
+    if (!state.profile) return;
     overlay.classList.remove('show');
   }
 
   accountButton.addEventListener('click', openModal);
   el('cmcAccountClose').addEventListener('click', closeModal);
-  overlay.addEventListener('click', event => { if (event.target === overlay) closeModal(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
+  overlay.addEventListener('click', event => { if (event.target === overlay && state.profile) closeModal(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.profile) closeModal(); });
   el('cmcSignInTab').addEventListener('click', () => showTab('signin'));
   el('cmcRegisterTab').addEventListener('click', () => showTab('register'));
+  overlay.querySelectorAll('[data-provider]').forEach(button => {
+    button.addEventListener('click', () => {
+      const provider = button.dataset.provider;
+      const label = provider.charAt(0).toUpperCase() + provider.slice(1);
+      setStatus(label + ' sign-in is shown here, but the provider is not connected yet. OAuth client credentials and callback URLs must be configured before it can safely authenticate players.', true);
+    });
+  });
 
   el('cmcSignInForm').addEventListener('submit', async event => {
     event.preventDefault();
@@ -362,7 +391,9 @@
       pendingProgress = null;
       state.profile = null;
       renderProfile();
-      setStatus('You have signed out.');
+      overlay.classList.add('auth-required', 'show');
+      showTab('signin');
+      setStatus('You have signed out. Sign in or create an account to continue playing.');
     } catch (error) {
       setStatus(error.message, true);
     }
@@ -377,12 +408,23 @@
         setStatus(data.error || 'Account services are not ready yet.', true);
         return;
       }
-      if (data.authenticated && data.profile) activate(data.profile, 'Your account is signed in.');
+      if (data.authenticated && data.profile) {
+        activate(data.profile, 'Your account is signed in.');
+        overlay.classList.remove('show');
+      } else {
+        overlay.classList.add('auth-required', 'show');
+        showTab('signin');
+        setStatus('Create your player account or sign in to unlock the game.');
+      }
     } catch (_) {
       state.unavailable = true;
-      setStatus('Could not reach the account service.', true);
+      overlay.classList.add('auth-required', 'show');
+      showTab('signin');
+      setStatus('Could not reach the account service. Online play stays locked until your account can be verified.', true);
     }
   }
 
+  overlay.classList.add('auth-required', 'show');
+  setStatus('Checking your player account…');
   loadAccount();
 })();
