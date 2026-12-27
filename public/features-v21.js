@@ -8,7 +8,22 @@
  const layout=document.querySelector('.layout'),column=document.querySelector('.board-column');
  const topbar=document.querySelector('.topbar'),left=document.querySelector('.left-panel'),right=document.querySelector('.right-panel');
  if(!layout||!column||!left||!right)return;
- const backdrop=document.createElement('div');backdrop.className='cp-drawer-backdrop';backdrop.setAttribute('aria-hidden','true');body.append(backdrop);
+ // Keep drawers outside .app's stacking context: otherwise the dimmer can cover the drawers themselves.
+ const backdrop=document.createElement('div');backdrop.className='cp-drawer-backdrop';backdrop.setAttribute('aria-hidden','true');
+ left.classList.add('cp-drawer-panel');right.classList.add('cp-drawer-panel');
+ left.setAttribute('role','dialog');left.setAttribute('aria-label','Game menu');left.setAttribute('aria-hidden','true');
+ right.setAttribute('role','dialog');right.setAttribute('aria-label','Game tools and game information');right.setAttribute('aria-hidden','true');
+ body.append(backdrop,left,right);
+ const scene=document.querySelector('.season-backdrop');
+ if(scene&&!scene.querySelector('.cp-nebula-field')){
+  const field=document.createElement('div');field.className='cp-nebula-field';field.setAttribute('aria-hidden','true');
+  for(let i=0;i<5;i++){const orb=document.createElement('i');orb.className='cp-nebula-orb orb-'+(i+1);field.append(orb);}
+  scene.prepend(field);
+  const motes=document.createElement('div');motes.className='cp-atmosphere-motes';motes.setAttribute('aria-hidden','true');
+  for(let i=0;i<28;i++){const mote=document.createElement('i');mote.className='cp-star-mote';mote.style.left=((i*37+13)%97)+'%';mote.style.top=((i*61+9)%91)+'%';mote.style.setProperty('--delay',(-((i*7)%19))+'s');mote.style.setProperty('--duration',(12+(i%9)*2)+'s');mote.style.setProperty('--drift',(((i%7)-3)*12)+'px');mote.style.setProperty('--mote-size',(2+(i%3))+'px');motes.append(mote);}
+  for(let i=0;i<3;i++){const meteor=document.createElement('i');meteor.className='cp-shooting-star meteor-'+(i+1);motes.append(meteor);}
+  scene.append(motes);
+ }
  const heading=document.querySelector('.board-heading'),turn=$('turnChip');
  const actionGroup=document.createElement('div');actionGroup.className='cp-board-actions';
  const menuBtn=document.createElement('button');menuBtn.type='button';menuBtn.textContent='MENU';menuBtn.setAttribute('aria-expanded','false');menuBtn.setAttribute('aria-label','Open game menu');
@@ -17,16 +32,22 @@
  actionGroup.append(menuBtn,infoBtn,focusLabel);
  if(turn)actionGroup.append(turn);
  if(heading)heading.append(actionGroup);
-
  function closeDrawers(){
   body.classList.remove('cp-drawer-menu','cp-drawer-info');
   left.classList.remove('mobile-open');document.querySelector('.mobile-menu-backdrop')?.classList.remove('show');
+  left.setAttribute('aria-hidden','true');right.setAttribute('aria-hidden','true');backdrop.setAttribute('aria-hidden','true');
   menuBtn.setAttribute('aria-expanded','false');infoBtn.setAttribute('aria-expanded','false');
  }
  function openDrawer(which){
-  const menu=which==='menu',open=body.classList.contains(menu?'cp-drawer-menu':'cp-drawer-info');
+  const menu=which==='menu',wasOpen=body.classList.contains(menu?'cp-drawer-menu':'cp-drawer-info');
   closeDrawers();
-  if(!open){body.classList.add(menu?'cp-drawer-menu':'cp-drawer-info');(menu?menuBtn:infoBtn).setAttribute('aria-expanded','true');}
+  if(!wasOpen){
+   body.classList.add(menu?'cp-drawer-menu':'cp-drawer-info');
+   (menu?left:right).setAttribute('aria-hidden','false');
+   backdrop.setAttribute('aria-hidden','false');
+   (menu?menuBtn:infoBtn).setAttribute('aria-expanded','true');
+   requestAnimationFrame(()=>{(menu?left:right).querySelector('button:not(:disabled),input:not(:disabled),select:not(:disabled)')?.focus({preventScroll:true});});
+  }else (menu?menuBtn:infoBtn).focus({preventScroll:true});
  }
  menuBtn.addEventListener('click',()=>openDrawer('menu'));
  infoBtn.addEventListener('click',()=>openDrawer('info'));
@@ -38,9 +59,10 @@
    e.preventDefault();setReviewIndex(reviewIndex+(e.key==='ArrowRight'?1:-1));
   }
  });
- // Keep the left menu useful on phones while allowing the board to own the rest of the viewport.
+ // The original page has a legacy click handler on this mobile button. Capture and stop it
+ // so one tap opens exactly one drawer instead of toggling two competing menu systems.
  const mobileMenuButton=$('mobileMenuBtn');
- if(mobileMenuButton)mobileMenuButton.addEventListener('click',()=>openDrawer('menu'));
+ if(mobileMenuButton)mobileMenuButton.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();openDrawer('menu');},true);
 
  function fitBoard(){
   const frame=document.querySelector('.board-frame');
