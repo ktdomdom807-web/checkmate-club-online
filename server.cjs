@@ -154,7 +154,7 @@ function stateFor(room, token) {
     roomId: room.id, code: room.code, mode: room.mode, color,
     opponent: opp?.name || 'Waiting for opponent',
     players: { w: players.get(room.players.w)?.name || 'White', b: players.get(room.players.b)?.name || 'Black' },
-    position: room.state, history: room.history, repetitions: room.repetitions,
+    position: room.state, legalMoves: Engine.legalMoves(room.state), inCheck: Engine.inCheck(room.state.board, room.state.turn), history: room.history, repetitions: room.repetitions,
     clocks: room.clocks, turnStartedAt: room.turnStartedAt, serverNow: Date.now(),
     canClaimDraw: color === room.state.turn ? Engine.claimableDraw(room.state, room.repetitions) : null,
     result: room.result, pendingDrawBy: room.pendingDrawBy,
