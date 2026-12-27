@@ -16,8 +16,20 @@ const vm = require('node:vm');
 new vm.Script(socialJs, { filename: 'public/social.js' });
 new vm.Script(socialServerJs, { filename: 'social.cjs' });
 const serverJs = fs.readFileSync(path.join(__dirname, 'server.cjs'), 'utf8');
-if (!serverJs.includes('premium.css?v=19') || !serverJs.includes('social.js?v=19')) throw new Error('Server must inject Cute Chess Pixel styles and social client.');
+if (!serverJs.includes('premium.css?v=19') || !serverJs.includes('social.js?v=19') || !serverJs.includes('v20.css?v=20') || !serverJs.includes('ambience.js?v=20')) throw new Error('Server must inject Cute Chess Pixel V20 UI, ambience and social client.');
 const premiumCssFile = path.join(__dirname, 'public/premium.css');
+const v20CssFile = path.join(__dirname, 'public/v20.css');
+const ambienceFile = path.join(__dirname, 'public/ambience.js');
+if (!fs.existsSync(v20CssFile) || !fs.existsSync(ambienceFile)) throw new Error('Missing V20 responsive UI or ambience assets.');
+const v20Css = fs.readFileSync(v20CssFile, 'utf8');
+const ambienceJs = fs.readFileSync(ambienceFile, 'utf8');
+for (const marker of ['.cp-visual-modal{', '@keyframes cp-nebula', '.cp-music-toggle']) {
+  if (!v20Css.includes(marker)) throw new Error('V20 UI validation failed: missing ' + marker);
+}
+for (const marker of ['VISUAL GUIDE', 'MUSIC OFF', 'AudioContext']) {
+  if (!ambienceJs.includes(marker)) throw new Error('V20 ambience validation failed: missing ' + marker);
+}
+new vm.Script(ambienceJs, { filename: 'public/ambience.js' });
 if (!fs.existsSync(premiumCssFile)) throw new Error('Missing premium responsive stylesheet.');
 const premiumCss = fs.readFileSync(premiumCssFile, 'utf8');
 for (const marker of ['.topbar{', '.layout{', '@media(max-width:760px)', '.cmc-account-card{', '.cp-match-profiles{', '.cp-scene-particles{', '@keyframes cp-pixel-snow']) {
