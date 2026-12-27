@@ -199,4 +199,4 @@ function chooseMove(state,difficulty){
  return bestMove;
 }
 
-module.exports = { START, cloneState, legalMoves, applyMove, inCheck, positionKey, getGameResult, claimableDraw, moveToSAN, opposite, coords, squareName, colorOf, typeOf };
+module.exports = { START, cloneState, legalMoves, applyMove, inCheck, positionKey, getGameResult, claimableDraw, moveToSAN, opposite, coords, squareName, colorOf, typeOf, insufficientMaterial };
