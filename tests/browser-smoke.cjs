@@ -35,7 +35,7 @@ async function run() {
       await waitForWhitePawn(page);
       await page.waitForFunction(() => {
         const moves = document.querySelector('#moveCount')?.textContent || '';
-        return /·\\s*2\\b/.test(moves) && document.querySelectorAll('.square .piece-img:not([hidden])').length >= 32;
+        return /·\s*2\b/.test(moves) && document.querySelectorAll('.square .piece-img:not([hidden])').length >= 32;
       }, null, { timeout: 10000 });
       assert.deepEqual(pageErrors, [], 'desktop should not emit browser runtime errors');
       await context.close();
