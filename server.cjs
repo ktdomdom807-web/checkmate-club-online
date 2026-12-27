@@ -31,7 +31,7 @@ async function persistOnlinePlayer(player) {
      VALUES($1, $2, $3, $4, $5, NOW())
      ON CONFLICT(token) DO UPDATE SET
        name = EXCLUDED.name,
-       account_id = COALESCE(EXCLUDED.account_id, online_players.account_id),
+       account_id = EXCLUDED.account_id,
        room_id = EXCLUDED.room_id,
        queue_state = EXCLUDED.queue_state,
        updated_at = NOW()`,
@@ -627,7 +627,7 @@ function handleApi(req, res, url) {
       const color = sideOf(room, token), last = room.history[room.history.length - 1];
       if (!last || last.color !== color) return fail(res, 'Offer a draw after making a move.', 409);
       if (room.pendingDrawBy) return fail(res, 'A draw offer is already pending.', 409);
-      room.pendingDrawBy = color; emit(players.get(room.players[Engine.opposite(color)]), 'draw_offer', { from: player.name }); return json(res, 200, { ok: true });
+      room.pendingDrawBy = color; persistRoom(room); emit(players.get(room.players[Engine.opposite(color)]), 'draw_offer', { from: player.name }); return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/respond-draw') {
       const room = requireRoom(player, res); if (!room) return;
@@ -635,7 +635,7 @@ function handleApi(req, res, url) {
       if (!room.pendingDrawBy || room.pendingDrawBy === sideOf(room, token)) return fail(res, 'No draw offer to respond to.', 409);
       const accept = !!body.accept, offeredBy = room.pendingDrawBy; room.pendingDrawBy = null;
       if (accept) { room.result = { type: 'agree', winner: null }; cancelRoomTimer(room); }
-      else emit(players.get(room.players[offeredBy]), 'draw_declined', { by: player.name });
+      else { persistRoom(room); emit(players.get(room.players[offeredBy]), 'draw_declined', { by: player.name }); }
       broadcastState(room); return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/claim-draw') {
