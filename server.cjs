@@ -531,7 +531,7 @@ function handleApi(req, res, url) {
     });
   }
   if (url.pathname === '/api/health' && req.method === 'GET') {
-    return json(res, 200, { ok: true, name: 'Checkmate Club Online', version: 16, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
+    return json(res, 200, { ok: true, name: 'Checkmate Club Online', version: 17, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
   }
   if (url.pathname === '/api/poll' && req.method === 'GET') {
     const token = tokenFrom(req), p = getPlayer(token);
