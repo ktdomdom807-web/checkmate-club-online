@@ -2,14 +2,14 @@
   "name": "checkmate-club-online-v13",
   "version": "13.0.0",
   "private": true,
-  "description": "Checkmate Club chess game with Quick Match and private online rooms",
+  "description": "Checkmate Club chess game with Quick Match and Private Rooms",
   "main": "server.cjs",
   "scripts": {
     "start": "node server.cjs",
     "test": "node --check server.cjs && node --check chess-engine.cjs && node tests/perft.cjs",
     "test:online": "node tests/online-smoke.cjs",
     "test:deploy": "node tests/deploy-smoke.cjs",
-    "build": "node assemble.cjs"
+    "build": "node --check server.cjs && node --check chess-engine.cjs && node -e \"const fs=require('fs');if(!fs.existsSync('public/index.html'))process.exit(1);console.log('Build checks passed')\""
   },
   "engines": {"node": ">=18"}
 }
