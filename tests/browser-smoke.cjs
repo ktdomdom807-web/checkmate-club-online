@@ -6,7 +6,18 @@ const { chromium } = require('playwright');
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function launchPage(browser, contextOptions = {}) {
+async function authenticatePage(page, credentials, register = false) {
+  await page.locator('#cmcAccountOverlay').waitFor({ state: 'attached' }).catch(() => {});
+  if (register) await page.locator('#cmcRegisterTab').click();
+  const form = register ? '#cmcRegisterForm' : '#cmcSignInForm';
+  await page.locator(form + ' [name="username"]').fill(credentials.username);
+  if (register) await page.locator('#cmcRegisterForm [name="displayName"]').fill('Browser QA');
+  await page.locator(form + ' [name="password"]').fill(credentials.password);
+  await page.locator(form + ' button[type="submit"]').click();
+  await page.locator('#cmcAccountProfile').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#cmcAccountClose').click();
+}
+async function launchPage(browser, contextOptions = {}, credentials, register = false) {
   const context = await browser.newContext(contextOptions);
   const page = await context.newPage();
   const pageErrors = [];
@@ -14,6 +25,7 @@ async function launchPage(browser, contextOptions = {}) {
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#board .square').nth(63).waitFor({ state: 'attached', timeout: 15000 });
   assert.equal(await page.locator('#board .square').count(), 64, 'board should contain 64 squares');
+  await authenticatePage(page, credentials, register);
   return { context, page, pageErrors };
 }
 
@@ -55,10 +67,11 @@ async function waitForFocusedSquare(page, expectedSquare, timeoutMs = 5000) {
 
 async function run() {
   const browser = await chromium.launch({ headless: true });
+  const credentials = { username: ('bqa' + Date.now().toString(36)).slice(0, 18), password: 'Browser-Smoke-Only-2026!' };
   try {
     // Desktop mouse input and a complete CPU reply.
     {
-      const { context, page, pageErrors } = await launchPage(browser, { viewport: { width: 1440, height: 960 } });
+      const { context, page, pageErrors } = await launchPage(browser, { viewport: { width: 1440, height: 960 } }, credentials, true);
       await page.locator('.square[data-sq="52"]').click();
       await page.locator('.square[data-sq="36"]').click();
       await waitForWhitePawn(page);
@@ -75,7 +88,7 @@ async function run() {
         isMobile: true,
         hasTouch: true,
         deviceScaleFactor: 2
-      });
+      }, credentials);
       const board = await page.locator('#board').boundingBox();
       assert.ok(board && board.width <= 390, 'mobile board should fit the viewport');
       await page.locator('.square[data-sq="52"]').tap();
@@ -87,7 +100,7 @@ async function run() {
 
     // Keyboard navigation: Enter selects e2, arrows move to e4, Enter commits.
     {
-      const { context, page, pageErrors } = await launchPage(browser);
+      const { context, page, pageErrors } = await launchPage(browser, {}, credentials);
       await page.keyboard.press('Enter');
       await page.keyboard.press('ArrowUp');
       await page.keyboard.press('ArrowUp');
@@ -139,6 +152,7 @@ async function run() {
       });
       await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.locator('#board .square').nth(63).waitFor({ state: 'attached', timeout: 15000 });
+      await authenticatePage(page, credentials, false);
       await waitForText(page, '#controllerStatus', 'Controller connected');
       await waitForWhitePawn(page);
       await page.locator('[data-side="b"]').click();
@@ -147,7 +161,7 @@ async function run() {
       await context.close();
     }
 
-    console.log('V15 browser checks passed: desktop mouse, mobile touch, keyboard navigation, virtual Gamepad API, black-side cursor and CPU response.');
+    console.log('V16 authenticated browser checks passed: desktop mouse, mobile touch, keyboard navigation, virtual Gamepad API, black-side cursor and CPU response.');
   } finally {
     await browser.close();
   }
