@@ -177,7 +177,7 @@
     el('cmcWins').textContent = Number(profile.wins || 0).toLocaleString();
     el('cmcDisplayName').value = profile.displayName || '';
     const nameInput = document.getElementById('onlineName');
-    if (nameInput && !nameInput.value) nameInput.value = profile.displayName || '';
+    if (nameInput) nameInput.value = profile.displayName || '';
   }
 
   function activate(profile, message) {
@@ -203,6 +203,7 @@
 
   function openModal() {
     overlay.classList.add('show');
+    if (state.profile) loadAccount();
     if (!state.profile) showTab(state.tab);
     setTimeout(() => {
       const input = state.profile ? el('cmcDisplayName') : (state.tab === 'signin' ? el('cmcLoginUsername') : el('cmcRegisterUsername'));
