@@ -23,7 +23,7 @@ function sendJson(res, status, payload, extraHeaders = {}) {
 
 function cleanDisplayName(value, fallback) {
   const name = String(value || fallback || '')
-    .replace(/[<>\\u0000-\\u001f]/g, '')
+    .replace(/[<>\u0000-\u001f]/g, '')
     .trim()
     .slice(0, 18);
   return name.length >= 2 ? name : String(fallback || 'Player').slice(0, 18);
@@ -114,7 +114,7 @@ function sanitizeProgress(input) {
     return Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0;
   };
   const daily = source.daily && typeof source.daily === 'object' ? source.daily : {};
-  const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(daily.date || '')) ? String(daily.date) : '';
+  const date = /^\d{4}-\\d{2}-\\d{2}$/.test(String(daily.date || '')) ? String(daily.date) : '';
   return {
     xp: int(source.xp),
     coins: int(source.coins),
@@ -231,7 +231,7 @@ async function handleAuthRequest(req, res, url, body = {}, rateLimit = () => tru
         sendJson(res, 401, { ok: false, error: 'Please sign in first.' });
         return true;
       }
-      const displayName = String(body.displayName || '').replace(/[<>\\u0000-\\u001f]/g, '').trim();
+      const displayName = String(body.displayName || '').replace(/[<>\u0000-\u001f]/g, '').trim();
       if (displayName.length < 2 || displayName.length > 18) {
         sendJson(res, 400, { ok: false, error: 'Display name must be 2–18 characters.' });
         return true;
