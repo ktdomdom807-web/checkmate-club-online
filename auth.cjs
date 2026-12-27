@@ -114,7 +114,7 @@ function sanitizeProgress(input) {
     return Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0;
   };
   const daily = source.daily && typeof source.daily === 'object' ? source.daily : {};
-  const date = /^\d{4}-\\d{2}-\\d{2}$/.test(String(daily.date || '')) ? String(daily.date) : '';
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(daily.date || '')) ? String(daily.date) : '';
   return {
     xp: int(source.xp),
     coins: int(source.coins),
