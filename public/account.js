@@ -79,7 +79,7 @@
   overlay.className = 'cmc-account-overlay';
   overlay.innerHTML = [
     '<section class="cmc-account-card" role="dialog" aria-modal="true" aria-labelledby="cmcAccountTitle">',
-    ' <header class="cmc-account-head"><div><div class="cmc-account-kicker">CHECKMATE CLUB · PLAYER ACCOUNT</div><h2 id="cmcAccountTitle">Your account</h2></div><button class="cmc-account-close" id="cmcAccountClose" type="button" aria-label="Close">×</button></header>',
+    ' <header class="cmc-account-head"><div><div class="cmc-account-kicker">CUTE CHESS PIXEL · PLAYER ACCOUNT</div><h2 id="cmcAccountTitle">Your account</h2></div><button class="cmc-account-close" id="cmcAccountClose" type="button" aria-label="Close">×</button></header>',
     ' <div id="cmcAccountForms">',
     '  <div class="cmc-account-tabs"><button id="cmcSignInTab" class="active" type="button">SIGN IN</button><button id="cmcRegisterTab" type="button">CREATE ACCOUNT</button></div>',
     '  <div class="cmc-account-social" aria-label="Social sign in"><button type="button" data-provider="google"><span>G</span>Google</button><button type="button" data-provider="apple"><span>●</span>Apple</button><button type="button" data-provider="facebook"><span>f</span>Facebook</button></div>',
@@ -279,7 +279,7 @@
     el('cmcProfileName').textContent = profile.displayName;
     el('cmcProfileUsername').textContent = '@' + profile.username;
     el('cmcPlayerId').textContent = 'PLAYER ID · CMC-' + String(profile.id || 0).padStart(9, '0');
-    el('cmcAvatar').textContent = (profile.displayName || '♟').trim().charAt(0).toUpperCase() || '♟';
+    el('cmcAvatar').textContent = ({cat:'🐱',fox:'🦊',frog:'🐸',bunny:'🐰',bear:'🐻',panda:'🐼',ghost:'👻',robot:'🤖',knight:'🛡️',dragon:'🐲',slime:'🟢',chicken:'🐤'}[profile.avatarId] || (profile.displayName || '♟').trim().charAt(0).toUpperCase() || '♟');
     el('cmcRating').textContent = Number(profile.rating || 1200).toLocaleString();
     el('cmcGames').textContent = Number(profile.gamesPlayed || 0).toLocaleString();
     el('cmcWins').textContent = Number(profile.wins || 0).toLocaleString();
@@ -364,7 +364,7 @@
         displayName: form.get('displayName'),
         password: form.get('password')
       });
-      activate(result.profile, 'Account created. Welcome to CHECKMATE CLUB!');
+      activate(result.profile, 'Account created. Welcome to CUTE CHESS PIXEL!');
     } catch (error) {
       setStatus(error.message, true);
     }
