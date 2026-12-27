@@ -9,7 +9,8 @@
     "build": "node assemble.cjs",
     "test": "node --check server.cjs && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node tests/perft.cjs",
     "test:online": "node tests/online-smoke.cjs",
-    "test:deploy": "node tests/deploy-smoke.cjs"
+    "test:deploy": "node tests/deploy-smoke.cjs",
+    "test:auth": "node tests/auth-smoke.cjs"
   },
   "engines": {
     "node": ">=18"
