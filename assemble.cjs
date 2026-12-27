@@ -16,7 +16,7 @@ const vm = require('node:vm');
 new vm.Script(socialJs, { filename: 'public/social.js' });
 new vm.Script(socialServerJs, { filename: 'social.cjs' });
 const serverJs = fs.readFileSync(path.join(__dirname, 'server.cjs'), 'utf8');
-if (!serverJs.includes('premium.css?v=19') || !serverJs.includes('social.js?v=19') || !serverJs.includes('v20.css?v=20') || !serverJs.includes('ambience.js?v=20') || !serverJs.includes('v21.css?v=21') || !serverJs.includes('features-v21.js?v=21')) throw new Error('Server must inject Cute Chess Pixel V21 UI, review tools, ambience and social client.');
+if (!serverJs.includes('premium.css?v=19') || !serverJs.includes('social.js?v=19') || !serverJs.includes('v20.css?v=20') || !serverJs.includes('ambience.js?v=20') || !serverJs.includes('v22.css?v=22') || !serverJs.includes('features-v22.js?v=22')) throw new Error('Server must inject Cute Chess Pixel V21 UI, review tools, ambience and social client.');
 const premiumCssFile = path.join(__dirname, 'public/premium.css');
 const v20CssFile = path.join(__dirname, 'public/v20.css');
 const ambienceFile = path.join(__dirname, 'public/ambience.js');
@@ -30,18 +30,18 @@ for (const marker of ['VISUAL GUIDE', 'MUSIC OFF', 'AudioContext']) {
   if (!ambienceJs.includes(marker)) throw new Error('V20 ambience validation failed: missing ' + marker);
 }
 new vm.Script(ambienceJs, { filename: 'public/ambience.js' });
-const v21CssFile = path.join(__dirname, 'public/v21.css');
-const featuresV21File = path.join(__dirname, 'public/features-v21.js');
-if (!fs.existsSync(v21CssFile) || !fs.existsSync(featuresV21File)) throw new Error('Missing V21 layout or game tools.');
-const v21Css = fs.readFileSync(v21CssFile, 'utf8');
-const featuresV21Js = fs.readFileSync(featuresV21File, 'utf8');
-for (const marker of ['.board-column{', '.board-column>#onlineMatchbar{grid-row:2}', '.board-column>.board-frame{grid-row:4}', '.cp-review-overlay{', 'body.cp-drawer-menu', '.cp-game-tools{']) {
-  if (!v21Css.includes(marker)) throw new Error('V21 layout validation failed: missing ' + marker);
+const v22CssFile = path.join(__dirname, 'public/v22.css');
+const featuresV22File = path.join(__dirname, 'public/features-v22.js');
+if (!fs.existsSync(v22CssFile) || !fs.existsSync(featuresV22File)) throw new Error('Missing V22 drawer fix or game tools.');
+const v22Css = fs.readFileSync(v22CssFile, 'utf8');
+const featuresV22Js = fs.readFileSync(featuresV22File, 'utf8');
+for (const marker of ['.board-column{', '.board-column>#onlineMatchbar{grid-row:2}', '.board-column>.board-frame{grid-row:4}', '.cp-review-overlay{', 'body.cp-drawer-menu', '.cp-drawer-panel{', 'z-index:120!important', '.cp-nebula-field:before', '@keyframes cp-v22-nebula']) {
+  if (!v22Css.includes(marker)) throw new Error('V22 layout validation failed: missing ' + marker);
 }
-for (const marker of ['GAME REVIEW', 'DOWNLOAD PGN', 'COPY FEN', 'ResizeObserver', 'currentFen', 'gap*6']) {
-  if (!featuresV21Js.includes(marker)) throw new Error('V21 game tools validation failed: missing ' + marker);
+for (const marker of ['GAME REVIEW', 'DOWNLOAD PGN', 'COPY FEN', 'ResizeObserver', 'currentFen', 'body.append(backdrop,left,right)', 'stopImmediatePropagation', 'cp-nebula-field']) {
+  if (!featuresV22Js.includes(marker)) throw new Error('V22 drawer/game tools validation failed: missing ' + marker);
 }
-new vm.Script(featuresV21Js, { filename: 'public/features-v21.js' });
+new vm.Script(featuresV22Js, { filename: 'public/features-v22.js' });
 if (!fs.existsSync(premiumCssFile)) throw new Error('Missing premium responsive stylesheet.');
 const premiumCss = fs.readFileSync(premiumCssFile, 'utf8');
 for (const marker of ['.topbar{', '.layout{', '@media(max-width:760px)', '.cmc-account-card{', '.cp-match-profiles{', '.cp-scene-particles{', '@keyframes cp-pixel-snow']) {
@@ -62,4 +62,4 @@ if (spriteCount < 36) throw new Error('Expected all 36 embedded chess-piece imag
 for (const marker of ['navigator.getGamepads', 'function controllerStartView()', 'touch-action:none']) {
   if (!html.includes(marker)) throw new Error('Cross-device control validation failed: missing ' + marker);
 }
-console.log('V21 Cute Chess Pixel frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images, responsive viewport and review tools.');
+console.log('V22 Cute Chess Pixel frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images, responsive viewport and review tools.');
