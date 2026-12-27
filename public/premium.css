@@ -1,0 +1,143 @@
+/* CHECKMATE CLUB V17 — premium responsive interface layer */
+:root{
+  --bg:#090d17;--panel:#111a2a;--panel2:#172338;--line:#293954;
+  --muted:#9aa9c0;--text:#f4f6fb;--gold:#f2cb78;--gold2:#d99e45;
+  --shadow:0 24px 70px #0008;
+}
+html{scroll-behavior:smooth}
+body{background:
+ radial-gradient(ellipse at 12% 0%,#26395870,transparent 38%),
+ radial-gradient(ellipse at 88% 8%,#7b55251f,transparent 30%),
+ linear-gradient(160deg,#080d17,#0e1726 58%,#090e18)!important;
+ color:var(--text)}
+button,select,input{font-family:inherit}
+button{transition:transform .16s ease,border-color .16s ease,background .16s ease,filter .16s ease}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid #f5d58d!important;outline-offset:3px}
+.app{width:min(1660px,100%);max-width:1660px;padding:24px clamp(12px,2.4vw,38px) 42px}
+.topbar{
+ position:relative;z-index:20;display:flex;align-items:center;gap:18px;
+ padding:14px 17px;margin:0 0 22px;border:1px solid #34445e;
+ border-radius:20px;background:linear-gradient(120deg,#17243aee,#111a2bed);
+ box-shadow:0 14px 42px #0005;backdrop-filter:blur(16px)
+}
+.brand{gap:13px;min-width:220px}
+.brand-mark{width:48px;height:48px;border-radius:15px;border:1px solid #8e7040;
+ background:linear-gradient(145deg,#38445b,#1a2437);color:#f5d48e;
+ box-shadow:inset 0 1px #ffffff20,0 8px 22px #0005;font-size:30px}
+.brand-name{font-size:13px;letter-spacing:.18em;color:#fff}
+.brand-sub{font-size:9px;letter-spacing:.16em;color:#a9b6ca}
+.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1;flex-wrap:wrap}
+.pill-stat{border-color:#35435a;background:#1a2639;border-radius:12px;padding:9px 12px}
+.pill-stat b{color:#f4d48d}
+.icon-btn,.small-btn{border-color:#3b4b65;background:linear-gradient(145deg,#25334a,#19263a);color:#e5ebf5;border-radius:11px;padding:10px 13px}
+.icon-btn:hover,.small-btn:hover{border-color:#d2aa62;background:#303a4b;color:#fff;transform:translateY(-1px)}
+.layout{grid-template-columns:minmax(230px,270px) minmax(360px,760px) minmax(245px,300px);gap:22px;justify-content:center}
+.panel{border:1px solid #33435d;border-radius:20px;background:linear-gradient(155deg,#17243aee,#101a2bee);box-shadow:var(--shadow)}
+.left-panel,.right-panel{padding:18px}
+.section-label{color:#e2bd76;font-size:10px;letter-spacing:.2em}
+.mode-tabs{gap:8px}
+.mode-tab{border:1px solid #34445d;background:#111b2b;color:#b9c6d9;border-radius:12px;padding:11px 7px}
+.mode-tab.active{border-color:#d3ad69;background:linear-gradient(145deg,#54442c,#2b2c30);color:#ffe3a8;box-shadow:inset 0 0 0 1px #e8c77b2b}
+.field label{color:#b7c4d8;font-weight:750;letter-spacing:.04em}
+.field select{border:1px solid #3b4c66;background:#101a2a;border-radius:11px;padding:11px;color:#f4f6fb}
+.primary-btn{border:1px solid #ffe0a0;background:linear-gradient(120deg,#ffe5a0,#e9b95f 55%,#bd8138);color:#26190a;border-radius:13px;padding:13px 15px;box-shadow:0 10px 28px #b27d302c}
+.primary-btn:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.button-grid button,.side-choice button{border:1px solid #394b66;background:#202e44;color:#e3eaf5;border-radius:11px;padding:11px 8px}
+.button-grid button:hover:not(:disabled),.side-choice button:hover{border-color:#d5ad68;background:#2b3547}
+.board-heading{margin:0 3px 14px}
+.board-heading h1{font-size:clamp(22px,2.2vw,30px);letter-spacing:-.045em}
+.eyebrow{color:#eac77f;letter-spacing:.22em}
+.turn-chip{border-color:#53627b;background:#1b2a40;color:#f2d99f;padding:9px 13px}
+.board-frame{padding:12px;border:1px solid #52617b;border-radius:20px;background:linear-gradient(145deg,#4a566b,#1a2538 52%,#101827);box-shadow:0 24px 55px #0009,inset 0 1px #ffffff20}
+.board{border-radius:10px;box-shadow:0 4px 20px #0005}
+.board-footer{gap:8px;flex-wrap:wrap;padding:13px 5px 2px;color:#aab7ca}
+.board-footer strong{color:#f3d58f}
+.status-card,.progress-card{border:1px solid #3a4b66;background:linear-gradient(145deg,#202f46,#17243a);border-radius:14px}
+.moves-box{border-color:#34445e;background:#0e1726;border-radius:13px}
+.moves-header{border-color:#34445e;color:#d8e0ed}
+.moves-list{scrollbar-color:#52647f #121d2e}
+.right-panel{gap:15px}
+.skin-btn{border-color:#3a4a64;background:#111b2b;color:#c4d0e2;border-radius:11px}
+.skin-btn.active{border-color:#d9b46d;background:#382f24;color:#ffe3a4}
+.tip,.status-sub{color:#a2b0c4}
+.controller-status{color:#d9bd83}
+.online-clock-card{border:1px solid #4a5b76!important;background:linear-gradient(145deg,#202f46,#121e31)!important;border-radius:13px!important}
+.online-match-middle button{border-radius:9px!important}
+.season-backdrop{pointer-events:none}
+.cmc-account-overlay{background:#050914d9!important;backdrop-filter:blur(12px)!important}
+.cmc-account-card{
+ width:min(480px,100%)!important;max-height:min(90dvh,760px)!important;
+ padding:24px!important;border:1px solid #8e7045!important;border-radius:22px!important;
+ background:radial-gradient(ellipse at 50% 0%,#5a4527 0,transparent 48%),linear-gradient(155deg,#1c2940,#101827 70%)!important;
+ box-shadow:0 32px 110px #000d,0 0 0 1px #f4d28a18!important;color:#f7f5ee!important
+}
+.cmc-account-kicker{color:#f0cb7e!important}
+.cmc-account-head h2{font-size:25px!important;letter-spacing:-.04em}
+.cmc-account-close{border-color:#52617b!important;background:#1a2940!important;color:#f5e4bd!important}
+.cmc-account-tabs button{border-color:#40516d!important;background:#142137!important;color:#c0cce0!important;border-radius:11px!important}
+.cmc-account-tabs button.active{border-color:#e2bd77!important;background:linear-gradient(120deg,#70552d,#3c3540)!important;color:#fff0c8!important}
+.cmc-account-social button{border-color:#4a5b76!important;background:linear-gradient(145deg,#24334b,#17243a)!important;color:#f2f4f8!important;border-radius:11px!important}
+.cmc-account-social button:hover{border-color:#e2bd77!important;transform:translateY(-1px)}
+.cmc-account-divider{color:#aebbd0!important}
+.cmc-account-divider:before,.cmc-account-divider:after{background:#4b5a70!important}
+.cmc-account-field label{color:#c3cee0!important}
+.cmc-account-field input{border-color:#455875!important;background:#0d1727!important;color:#f7f8fc!important;border-radius:11px!important;padding:12px 13px!important}
+.cmc-account-field input:focus{border-color:#edc87d!important;box-shadow:0 0 0 3px #e9bf6d24!important}
+.cmc-account-submit{background:linear-gradient(120deg,#ffe6a5,#e8b75d 58%,#b77b35)!important;color:#241707!important;border-radius:12px!important;padding:13px!important}
+.cmc-account-status{color:#e4c98e!important}
+.cmc-account-profile{gap:15px!important}
+.cmc-account-identity{border-color:#56627a!important;background:linear-gradient(120deg,#263750,#17243a)!important;border-radius:14px!important}
+.cmc-account-avatar{background:linear-gradient(145deg,#d5a34e,#765024)!important;color:#fff5df!important}
+.cmc-account-identity strong{color:#fff!important}
+.cmc-account-identity small{color:#b7c5d9!important}
+.cmc-account-playerid{color:#f1cf86!important}
+.cmc-account-stat{border-color:#40516a!important;background:#121e30!important;border-radius:12px!important}
+.cmc-account-stat b{color:#f2d28c!important}
+.cmc-account-stat span{color:#aebbd0!important}
+.cmc-account-profile h3{color:#d9bd83!important}
+.cmc-account-secondary{border-color:#52627b!important;background:#263650!important;color:#f3e3bd!important;border-radius:11px!important;padding:12px!important}
+.cmc-account-game{border-color:#3c4d67!important;background:#111d2f!important;border-radius:11px!important}
+.cmc-account-game strong{color:#f5f6fa!important}
+.cmc-account-game small,.cmc-account-note{color:#aebbd0!important}
+@media(max-width:1250px){
+ .layout{grid-template-columns:minmax(220px,260px) minmax(360px,1fr);gap:16px}
+ .layout>.right-panel{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .app{padding:10px 10px 28px}
+ .topbar{padding:10px 11px;border-radius:15px;margin-bottom:13px;gap:8px;flex-wrap:wrap}
+ .brand{min-width:0;gap:9px;flex:1}
+ .brand-mark{width:39px;height:39px;border-radius:12px;font-size:24px}
+ .brand-name{font-size:10px;letter-spacing:.14em}
+ .brand-sub{font-size:8px;letter-spacing:.1em}
+ .top-actions{gap:6px;flex:0 0 100%;justify-content:space-between}
+ .top-actions .icon-btn{padding:8px 9px;font-size:10px}
+ .top-actions .pill-stat{padding:7px 9px;font-size:10px}
+ .layout{display:flex;flex-direction:column;gap:12px}
+ .layout>.board-column{order:1;width:100%;min-width:0}
+ .layout>aside:first-child{order:2;width:100%}
+ .layout>.right-panel{order:3;width:100%;display:flex}
+ .board-heading{align-items:center;gap:8px}
+ .board-heading h1{font-size:19px}
+ .board-heading p{font-size:10px}
+ .board-frame{padding:7px;border-radius:14px}
+ .board{border-radius:7px}
+ .board-footer{font-size:9px;justify-content:space-between}
+ .panel{border-radius:15px}
+ .left-panel,.right-panel{padding:13px}
+ .mode-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .mode-tab{font-size:10px;padding:10px 3px}
+ .right-panel{gap:11px}
+ .moves-list{height:145px}
+ .cmc-account-card{padding:17px!important;border-radius:17px!important}
+}
+@media(max-width:390px){
+ .top-actions .academy-top{display:none}
+ .top-actions .pill-stat{font-size:9px}
+ .board-footer #controllerStatus{width:100%;text-align:center}
+ .cmc-account-social{gap:5px!important}
+ .cmc-account-social button{font-size:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
