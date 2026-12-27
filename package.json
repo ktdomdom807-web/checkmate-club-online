@@ -1,13 +1,13 @@
 {
-  "name": "cute-chess-pixel-v18",
-  "version": "18.0.0",
+  "name": "cute-chess-pixel-v19",
+  "version": "19.0.0",
   "private": true,
-  "description": "Cute Chess Pixel with pixel-art visuals, player accounts, friends, ranked matchmaking and leaderboards.",
+  "description": "Cute Chess Pixel with live player profiles, animated pixel-season backgrounds, friends, ranked matchmaking and leaderboards.",
   "main": "server.cjs",
   "scripts": {
     "start": "node server.cjs",
     "build": "node assemble.cjs",
-    "test": "node --check server.cjs && node --check social.cjs && node --check public/social.js && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node --check tests/browser-smoke.cjs && node tests/perft.cjs",
+    "test": "node --check server.cjs && node --check public/social.js && node --check social.cjs && node --check public/social.js && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node --check tests/browser-smoke.cjs && node tests/perft.cjs",
     "test:online": "node tests/online-smoke.cjs",
     "test:deploy": "node tests/deploy-smoke.cjs",
     "test:auth": "node tests/auth-smoke.cjs",

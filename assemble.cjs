@@ -16,17 +16,17 @@ const vm = require('node:vm');
 new vm.Script(socialJs, { filename: 'public/social.js' });
 new vm.Script(socialServerJs, { filename: 'social.cjs' });
 const serverJs = fs.readFileSync(path.join(__dirname, 'server.cjs'), 'utf8');
-if (!serverJs.includes('premium.css?v=18') || !serverJs.includes('social.js?v=18')) throw new Error('Server must inject Cute Chess Pixel styles and social client.');
+if (!serverJs.includes('premium.css?v=19') || !serverJs.includes('social.js?v=19')) throw new Error('Server must inject Cute Chess Pixel styles and social client.');
 const premiumCssFile = path.join(__dirname, 'public/premium.css');
 if (!fs.existsSync(premiumCssFile)) throw new Error('Missing premium responsive stylesheet.');
 const premiumCss = fs.readFileSync(premiumCssFile, 'utf8');
-for (const marker of ['.topbar{', '.layout{', '@media(max-width:760px)', '.cmc-account-card{']) {
+for (const marker of ['.topbar{', '.layout{', '@media(max-width:760px)', '.cmc-account-card{', '.cp-match-profiles{', '.cp-scene-particles{', '@keyframes cp-pixel-snow']) {
   if (!premiumCss.includes(marker)) throw new Error('Premium UI validation failed: missing ' + marker);
 }
 for (const marker of ['/api/auth/me', '/api/auth/register', '/api/auth/link-player', 'auth-required', 'data-provider', 'cmcPlayerId']) {
   if (!accountJs.includes(marker)) throw new Error('Account UI validation failed: missing ' + marker);
 }
-for (const marker of ['/api/social/friends', '/api/social/leaderboard', '/api/social/avatar', 'cpHubButton', 'cpShopButton', '/api/ranked-match']) {
+for (const marker of ['/api/social/friends', '/api/social/leaderboard', '/api/social/avatar', 'cpHubButton', 'cpShopButton', '/api/ranked-match', 'cpMatchProfiles', 'cutechess:matchprofiles']) {
   if (!socialJs.includes(marker)) throw new Error('Social UI validation failed: missing ' + marker);
 }
 if (Buffer.byteLength(html) < 3_000_000) throw new Error('The complete chess frontend is missing or incomplete.');
@@ -38,4 +38,4 @@ if (spriteCount < 36) throw new Error('Expected all 36 embedded chess-piece imag
 for (const marker of ['navigator.getGamepads', 'function controllerStartView()', 'touch-action:none']) {
   if (!html.includes(marker)) throw new Error('Cross-device control validation failed: missing ' + marker);
 }
-console.log('V18 Cute Chess Pixel frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images.');
+console.log('V19 Cute Chess Pixel frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images.');

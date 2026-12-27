@@ -5,7 +5,7 @@
   if(!topActions)return;
   const avatarGlyphs={cat:'🐱',fox:'🦊',frog:'🐸',bunny:'🐰',bear:'🐻',panda:'🐼',ghost:'👻',robot:'🤖',knight:'🛡️',dragon:'🐲',slime:'🟢',chicken:'🐤'};
   const avatarChoices=[['cat','Cat'],['fox','Fox'],['frog','Frog'],['bunny','Bunny'],['bear','Bear'],['panda','Panda'],['ghost','Ghost'],['robot','Robot'],['knight','Knight'],['dragon','Dragon'],['slime','Slime'],['chicken','Chicken']];
-  const state={data:null,tab:'friends',searching:false};
+  const state={data:null,tab:'friends',searching:false,match:{active:false,color:null,profiles:{},players:{}}};
   const style=document.createElement('style');
   style.textContent=[
     '.cp-pixel,.cp-pixel *{font-family:"Courier New",monospace!important;letter-spacing:.015em}',
@@ -38,6 +38,42 @@
   const sub=document.querySelector('.brand-sub');if(sub)sub.textContent='PIXEL CHESS · PLAY TOGETHER';
   const heading=document.querySelector('.board-heading h1');if(heading)heading.textContent='Cute Chess Pixel';
   document.title='Cute Chess Pixel — Pixel Chess Online';
+  const boardColumn=document.querySelector('.board-column');
+  const profileRibbon=document.createElement('section');
+  profileRibbon.className='cp-match-profiles cp-pixel';
+  profileRibbon.id='cpMatchProfiles';
+  profileRibbon.setAttribute('aria-label','Your player profile and match opponent');
+  profileRibbon.innerHTML=
+    '<article class="cp-match-card cp-match-you" data-profile-slot="you">' +
+      '<div class="cp-match-avatar" data-avatar>♟</div>' +
+      '<div class="cp-match-copy"><span class="cp-match-label" data-label>YOUR PROFILE</span><strong data-name>Loading profile…</strong><small data-details>Sign in to show your player card</small></div>' +
+      '<span class="cp-match-badge" data-badge>YOU</span>' +
+    '</article>' +
+    '<article class="cp-match-card cp-match-opponent" data-profile-slot="opponent">' +
+      '<div class="cp-match-avatar" data-avatar>♟</div>' +
+      '<div class="cp-match-copy"><span class="cp-match-label" data-label>OPPONENT</span><strong data-name>Waiting for a match</strong><small data-details>Your opponent appears here</small></div>' +
+      '<span class="cp-match-badge" data-badge>WAITING</span>' +
+    '</article>';
+  if(boardColumn)boardColumn.insertBefore(profileRibbon,boardColumn.firstElementChild);
+
+  const sceneBackdrop=document.querySelector('.season-backdrop');
+  if(sceneBackdrop&&!sceneBackdrop.querySelector('.cp-scene-particles')){
+    const particles=document.createElement('div');
+    particles.className='cp-scene-particles';
+    particles.setAttribute('aria-hidden','true');
+    for(let i=0;i<26;i++){
+      const particle=document.createElement('i');
+      particle.className='cp-scene-particle';
+      particle.style.left=((i*37+11)%97)+'%';
+      particle.style.setProperty('--delay',(-((i*7)%23))+'s');
+      particle.style.setProperty('--duration',(12+(i%7)*2)+'s');
+      particle.style.setProperty('--drift',(((i%5)-2)*13)+'px');
+      particle.style.setProperty('--size',(2+(i%3))+'px');
+      particles.appendChild(particle);
+    }
+    sceneBackdrop.appendChild(particles);
+  }
+
   const skinButtons=Array.from(document.querySelectorAll('.skin-btn'));
   if(skinButtons.length){
     const leftPanel=document.querySelector('.left-panel');
@@ -59,14 +95,51 @@
   function personCard(person,extra,actions=[]){const row=document.createElement('div');row.className='cp-card cp-row';const pic=document.createElement('div');pic.className='cp-avatar';pic.textContent=avatar(person.avatarId);const main=document.createElement('div');main.className='cp-main';const name=document.createElement('strong');name.textContent=person.displayName||person.username||'Player';const detail=document.createElement('small');detail.textContent='@'+(person.username||'player')+' · '+(person.rank||'PLAYER')+' · '+Number(person.rating||1200)+' RP';main.append(name,detail);const meta=document.createElement('span');meta.className='cp-meta';meta.textContent=extra||'';const buttons=document.createElement('div');buttons.className='cp-actions';actions.forEach(b=>buttons.appendChild(b));row.append(pic,main,meta,buttons);return row;}
   function action(label,kind,handler,disabled=false){const b=document.createElement('button');b.type='button';b.className='cp-button '+(kind||'');b.textContent=label;b.disabled=disabled;b.addEventListener('click',handler);return b;}
   function setTab(tab){state.tab=tab;hub.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['friends','leaderboard','ranked','avatar'].forEach(n=>$(n==='avatar'?'cpAvatarPanel':'cp'+n.charAt(0).toUpperCase()+n.slice(1)+'Panel').classList.toggle('active',n===tab));if(tab==='leaderboard')loadLeaderboard();}
-  function renderAvatars(){const host=$('cpAvatarChoices');host.replaceChildren();const selected=state.data?.profile?.avatarId||'cat';avatarChoices.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.className='cp-avatar-choice'+(selected===id?' active':'');b.innerHTML='<span></span><small></small>';b.querySelector('span').textContent=avatar(id);b.querySelector('small').textContent=label;b.addEventListener('click',async()=>{try{const result=await api('/api/social/avatar','POST',{avatarId:id});state.data.profile=result.profile;if($('cmcAvatar'))$('cmcAvatar').textContent=avatar(id);renderHub();toast('Avatar updated.');}catch(e){toast(e.message);}});host.appendChild(b);});}
+  function renderAvatars(){const host=$('cpAvatarChoices');host.replaceChildren();const selected=state.data?.profile?.avatarId||'cat';avatarChoices.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.className='cp-avatar-choice'+(selected===id?' active':'');b.innerHTML='<span></span><small></small>';b.querySelector('span').textContent=avatar(id);b.querySelector('small').textContent=label;b.addEventListener('click',async()=>{try{const result=await api('/api/social/avatar','POST',{avatarId:id});state.data.profile=result.profile;if($('cmcAvatar'))$('cmcAvatar').textContent=avatar(id);if(token())api('/api/auth/link-player','POST',{token:token()}).catch(()=>{});renderHub();renderMatchProfiles();toast('Avatar updated.');}catch(e){toast(e.message);}});host.appendChild(b);});}
+  function renderMatchProfiles(){
+    const data=state.data&&state.data.profile?state.data.profile:null;
+    const match=state.match||{active:false,color:null,profiles:{},players:{}};
+    const ownColor=match.color;
+    const otherColor=ownColor==='w'?'b':ownColor==='b'?'w':null;
+    const ownFromMatch=match.active&&ownColor?match.profiles?.[ownColor]:null;
+    const opponentFromMatch=match.active&&otherColor?match.profiles?.[otherColor]:null;
+    const own=ownFromMatch||data;
+    const opponentName=otherColor?(match.players?.[otherColor]||'Opponent'):'';
+    const drawCard=(slot,person,label,badge,placeholder)=>{
+      const card=profileRibbon.querySelector('[data-profile-slot="'+slot+'"]');
+      if(!card)return;
+      const photo=card.querySelector('[data-avatar]');
+      const name=card.querySelector('[data-name]');
+      const details=card.querySelector('[data-details]');
+      const tag=card.querySelector('[data-label]');
+      const badgeNode=card.querySelector('[data-badge]');
+      const display=person?.displayName||person?.name||placeholder;
+      photo.textContent=person?avatar(person.avatarId):'♟';
+      name.textContent=display;
+      const username=person?.username?('@'+person.username+' · '):'';
+      const rating=person?.rating?Number(person.rating).toLocaleString()+' RP':'';
+      const rank=person?.rating?(person.rating>=1800?'MASTER':person.rating>=1600?'DIAMOND':person.rating>=1400?'PLATINUM':person.rating>=1200?'GOLD':person.rating>=1000?'SILVER':'BRONZE'):'';
+      details.textContent=person?(username+rating+(rank?' · '+rank:'')):(slot==='you'?'Your account profile will appear here.':'Play online to meet your opponent.');
+      tag.textContent=label;
+      badgeNode.textContent=badge;
+      card.classList.toggle('is-waiting',!person&&slot==='opponent');
+      card.classList.toggle('is-live',!!person&&slot==='opponent'&&match.active);
+    };
+    drawCard('you',own,match.active&&ownColor?'YOU · '+(ownColor==='w'?'WHITE':'BLACK'):'YOUR PROFILE','YOU','Sign in to continue');
+    drawCard('opponent',opponentFromMatch||null,match.active?'OPPONENT · '+(otherColor==='w'?'WHITE':'BLACK'):'OPPONENT',match.active?'LIVE':'WAITING',opponentName||'Waiting for a match');
+  }
+  document.addEventListener('cutechess:matchprofiles',event=>{
+    const detail=event.detail||{};
+    state.match={active:!!detail.active,color:detail.color||null,profiles:detail.profiles||{},players:detail.players||{}};
+    renderMatchProfiles();
+  });
   function renderHub(){if(!state.data)return;const p=state.data.profile||{};$('cpCurrentAvatar').textContent=avatar(p.avatarId);$('cpCurrentName').textContent=p.displayName||'Player';$('cpCurrentUsername').textContent='@'+(p.username||'player');$('cpRating').textContent=Number(p.rating||1200).toLocaleString();$('cpRank').textContent=p.rating>=1800?'MASTER':p.rating>=1600?'DIAMOND':p.rating>=1400?'PLATINUM':p.rating>=1200?'GOLD':p.rating>=1000?'SILVER':'BRONZE';
     const requests=$('cpRequests');requests.replaceChildren();(state.data.incomingRequests||[]).forEach(r=>{requests.appendChild(personCard(r,'REQUEST',[action('ACCEPT','primary',async()=>{try{await api('/api/social/friend-response','POST',{requestId:r.id,accept:true});await refresh();toast('Friend added.');}catch(e){toast(e.message);}}),action('DECLINE','danger',async()=>{try{await api('/api/social/friend-response','POST',{requestId:r.id,accept:false});await refresh();}catch(e){toast(e.message);}})]));});if(!requests.children.length)empty(requests,'No new friend requests.');
     const invites=$('cpInvites');invites.replaceChildren();(state.data.invitations||[]).forEach(i=>{invites.appendChild(personCard(i,'GAME INVITE',[action('JOIN','primary',async()=>{try{const accepted=await api('/api/social/invite-response','POST',{inviteId:i.id,accept:true});await api('/api/join-room','POST',{token:token(),code:accepted.code});hub.classList.remove('show');toast('Joining your friend’s game…');}catch(e){toast(e.message);}}),action('DECLINE','danger',async()=>{try{await api('/api/social/invite-response','POST',{inviteId:i.id,accept:false});await refresh();}catch(e){toast(e.message);}})]));});if(!invites.children.length)empty(invites,'No active game invitations.');
     const friends=$('cpFriends');friends.replaceChildren();(state.data.friends||[]).forEach(f=>{friends.appendChild(personCard(f,f.online?'ONLINE':'OFFLINE',[action('INVITE','primary',async()=>{try{const room=await api('/api/create-room','POST',{token:token()});await api('/api/social/invite','POST',{friendId:f.id,code:room.code});await refresh();toast('Game invite sent to '+f.displayName+'.');}catch(e){toast(e.message);}},!f.online),action('REMOVE','danger',async()=>{try{await api('/api/social/friend-remove','POST',{friendId:f.id});await refresh();}catch(e){toast(e.message);}})]));});if(!friends.children.length)empty(friends,'Add a friend by their username to play together.');
     const outgoing=$('cpOutgoing');outgoing.replaceChildren();(state.data.outgoingRequests||[]).forEach(r=>outgoing.appendChild(personCard(r,'PENDING')));if(!outgoing.children.length)empty(outgoing,'No outgoing requests.');
-    const notifications=(state.data.incomingRequests||[]).length+(state.data.invitations||[]).length;hubButton.textContent=notifications?'SOCIAL ('+notifications+')':'SOCIAL';renderAvatars();}
-  async function refresh(){try{state.data=await api('/api/social/friends');renderHub();}catch(e){if(e.message==='Please sign in first.')hubButton.textContent='SOCIAL';else if(hub.classList.contains('show'))toast(e.message);}}
+    const notifications=(state.data.incomingRequests||[]).length+(state.data.invitations||[]).length;hubButton.textContent=notifications?'SOCIAL ('+notifications+')':'SOCIAL';renderAvatars();renderMatchProfiles();}
+  async function refresh(){try{state.data=await api('/api/social/friends');renderHub();renderMatchProfiles();}catch(e){if(e.message==='Please sign in first.'){state.data=null;hubButton.textContent='SOCIAL';renderMatchProfiles();}else if(hub.classList.contains('show'))toast(e.message);}}
   async function loadLeaderboard(){try{const data=await api('/api/social/leaderboard');const host=$('cpLeaderboard');host.replaceChildren();(data.players||[]).forEach(p=>host.appendChild(personCard(p,'#'+p.position+' · '+p.wins+'W / '+p.gamesPlayed+'G',[(()=>{const r=document.createElement('span');r.className='cp-rank';r.textContent=p.rank;return r;})()])));if(!host.children.length)empty(host,'No ranked players yet.');}catch(e){empty($('cpLeaderboard'),e.message);}}
   hubButton.addEventListener('click',async()=>{hub.classList.add('show');await refresh();});
   shopButton.addEventListener('click',()=>{shop.classList.add('show');renderSkins();});

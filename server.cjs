@@ -378,20 +378,33 @@ function settleClock(room) {
   room.turnStartedAt = now;
   if (room.clocks[side] <= 0) { awardOnFlagFall(room, side); broadcastState(room); } else setRoomClockTimer(room);
 }
+function playerCardData(player) {
+  if (!player) return null;
+  return {
+    displayName: player.name || 'Player',
+    username: player.username || '',
+    avatarId: player.avatarId || 'cat',
+    rating: Number(player.rating || 1200)
+  };
+}
 function stateFor(room, token) {
   const color = sideOf(room, token), opponentColor = Engine.opposite(color);
+  const own = players.get(token);
   const opp = room.players[opponentColor] ? players.get(room.players[opponentColor]) : null;
+  const white = players.get(room.players.w);
+  const black = players.get(room.players.b);
   return {
     roomId: room.id, code: room.code, mode: room.mode, color,
     opponent: opp?.name || 'Waiting for opponent',
-    players: { w: players.get(room.players.w)?.name || 'White', b: players.get(room.players.b)?.name || 'Black' },
+    players: { w: white?.name || 'White', b: black?.name || 'Black' },
+    playerProfiles: { w: playerCardData(white), b: playerCardData(black) },
     position: room.state, legalMoves: Engine.legalMoves(room.state), inCheck: Engine.inCheck(room.state.board, room.state.turn), history: room.history, repetitions: room.repetitions,
     clocks: room.clocks, turnStartedAt: room.turnStartedAt, serverNow: Date.now(),
     canClaimDraw: color === room.state.turn ? Engine.claimableDraw(room.state, room.repetitions) : null,
     result: room.result, pendingDrawBy: room.pendingDrawBy,
     connected: {
-      w: !!(players.get(room.players.w) && Date.now() - players.get(room.players.w).lastSeen < PLAYER_STALE_MS),
-      b: !!(players.get(room.players.b) && Date.now() - players.get(room.players.b).lastSeen < PLAYER_STALE_MS)
+      w: !!(white && Date.now() - white.lastSeen < PLAYER_STALE_MS),
+      b: !!(black && Date.now() - black.lastSeen < PLAYER_STALE_MS)
     }
   };
 }
@@ -417,9 +430,10 @@ function makeRoom(host, guest, mode, code = null) {
     clockTimer: null, disconnectTimers: {}, offline: { w: false, b: false }
   };
   rooms.set(id, room);
+  const playerProfiles = { w: playerCardData(players.get(white)), b: playerCardData(players.get(black)) };
   for (const [color, token] of [['w', white], ['b', black]]) {
     const p = players.get(token); p.roomId = id; p.queueState = 'matched';
-    emit(p, 'match_found', { roomId: id, code, mode, color, opponent: players.get(room.players[Engine.opposite(color)])?.name || 'Opponent' });
+    emit(p, 'match_found', { roomId: id, code, mode, color, opponent: players.get(room.players[Engine.opposite(color)])?.name || 'Opponent', playerProfiles });
   }
   setRoomClockTimer(room); broadcastState(room); return room;
 }
@@ -529,11 +543,13 @@ function handleApi(req, res, url) {
         let player = players.get(token);
         if (!player) {
           if (players.size >= MAX_PLAYERS) return fail(res, 'The server is full right now. Please try again later.', 503);
-          player = { token, name: safeName(account.display_name), accountId: Number(account.id), rating: Number(account.rating || 1200), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' };
+          player = { token, name: safeName(account.display_name), username: String(account.username || ''), avatarId: account.avatar_id || 'cat', accountId: Number(account.id), rating: Number(account.rating || 1200), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' };
           players.set(token, player);
         } else {
           player.accountId = Number(account.id);
           player.name = safeName(account.display_name);
+          player.username = String(account.username || '');
+          player.avatarId = account.avatar_id || 'cat';
           player.rating = Number(account.rating || 1200);
           player.lastSeen = Date.now();
         }
@@ -567,14 +583,21 @@ function handleApi(req, res, url) {
     });
   }
   if (url.pathname === '/api/health' && req.method === 'GET') {
-    return json(res, 200, { ok: true, name: 'Cute Chess Pixel', version: 18, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
+    return json(res, 200, { ok: true, name: 'Cute Chess Pixel', version: 19, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
   }
   if (url.pathname === '/api/poll' && req.method === 'GET') {
     const token = tokenFrom(req), p = getPlayer(token);
     if (!p || !p.accountId) return fail(res, 'Sign in to a player account before playing.', 401);
     return Auth.getAuthenticatedAccount(req).then(account => {
       if (!account || Number(account.id) !== Number(p.accountId)) return fail(res, 'Your account session has expired. Please sign in again.', 401);
+      const nextName = safeName(account.display_name);
+      const nextUsername = String(account.username || '');
+      const nextAvatar = account.avatar_id || 'cat';
+      const nextRating = Number(account.rating || 1200);
+      const profileChanged = p.name !== nextName || p.username !== nextUsername || p.avatarId !== nextAvatar || Number(p.rating || 1200) !== nextRating;
+      p.name = nextName; p.username = nextUsername; p.avatarId = nextAvatar; p.rating = nextRating;
       markPlayerOnline(p);
+      if (profileChanged) { const currentRoom = roomForPlayer(p); if (currentRoom) broadcastState(currentRoom); }
       const since = Math.max(0, Number(url.searchParams.get('since') || 0));
       const wait = Math.min(POLL_WAIT_MAX, Math.max(0, Number(url.searchParams.get('wait') || POLL_WAIT_MAX)));
       pollPlayer(p, since, wait, res);
@@ -595,8 +618,8 @@ function handleApi(req, res, url) {
       if (!players.has(token) && players.size >= MAX_PLAYERS) return fail(res, 'The server is full right now. Please try again later.', 503);
       let p = players.get(token);
       if (p && p.accountId && Number(p.accountId) !== Number(account.id)) return fail(res, 'This game session belongs to another account. Sign out and create a new session.', 409);
-      if (!p) { p = { token, name: safeName(account.display_name), accountId: Number(account.id), rating: Number(account.rating || 1200), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' }; players.set(token, p); }
-      else { p.name = safeName(account.display_name); p.accountId = Number(account.id); p.rating = Number(account.rating || 1200); markPlayerOnline(p); }
+      if (!p) { p = { token, name: safeName(account.display_name), username: String(account.username || ''), avatarId: account.avatar_id || 'cat', accountId: Number(account.id), rating: Number(account.rating || 1200), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' }; players.set(token, p); }
+      else { p.name = safeName(account.display_name); p.username = String(account.username || ''); p.avatarId = account.avatar_id || 'cat'; p.accountId = Number(account.id); p.rating = Number(account.rating || 1200); markPlayerOnline(p); }
       await persistOnlinePlayer(p);
       p.lastPersistedAt = Date.now();
       const room = roomForPlayer(p);
@@ -794,7 +817,7 @@ function loadStaticAsset(file, callback) {
     const ext = path.extname(file).toLowerCase();
     let identity = raw;
     if (ext === '.html') {
-      identity = Buffer.from(raw.toString('utf8').replace('</head>', '<link rel="stylesheet" href="/premium.css?v=18"></head>').replace('</body>', '<script defer src="/account.js?v=18"></script><script defer src="/social.js?v=18"></script></body>'));
+      identity = Buffer.from(raw.toString('utf8').replace('</head>', '<link rel="stylesheet" href="/premium.css?v=19"></head>').replace('</body>', '<script defer src="/account.js?v=18"></script><script defer src="/social.js?v=19"></script></body>'));
     }
     const mime = staticMime(ext);
     const compressible = /^(text\/|application\/(javascript|json|xml))/.test(mime);
@@ -877,7 +900,7 @@ async function startServer() {
       retry.unref?.();
     }
   }
-  server.listen(PORT, HOST, () => console.log('Cute Chess Pixel V18 listening on http://' + HOST + ':' + PORT));
+  server.listen(PORT, HOST, () => console.log('Cute Chess Pixel V19 listening on http://' + HOST + ':' + PORT));
 }
 startServer().catch(error => {
   console.error('[startup] database initialization failed:', error.message);

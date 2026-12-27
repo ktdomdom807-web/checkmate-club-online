@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1c14">
-<title>Checkmate Club Online — V17</title>
-<meta name="checkmate-club-version" content="V17">
+<title>Cute Chess Pixel — V19</title>
+<meta name="checkmate-club-version" content="V19">
 <meta name="description" content="Checkmate Club Online — Quick Match, private chess rooms, and 10+0 live games.">
 <style>
 :root{color-scheme:dark;--bg:#10131c;--panel:#191e2b;--panel2:#202738;--line:#30394d;--muted:#98a2b6;--text:#f4f3ee;--gold:#e8c879;--gold2:#c49c4d;--light:#ede5d5;--dark:#617c75;--lightSq:#e9e2d4;--darkSq:#779188;--select:#e9c76f;--accent:#d7b45e;--shadow:0 18px 48px #0007;}
@@ -888,7 +888,7 @@ try{const pref=JSON.parse(localStorage.getItem('checkmateClubSettings')||'null')
 settings.touchRipples=settings.touchRipples!==false;settings.pieceVoices=settings.pieceVoices!==false;settings.captureEffects=settings.captureEffects!==false;settings.volume=Number.isFinite(Number(settings.volume))?Math.max(0,Math.min(100,Number(settings.volume))):75;
 const tr=k=>I18N[language]?.[k]??I18N.en[k]??k;
 function saveSettings(){try{localStorage.setItem('checkmateClubSettings',JSON.stringify({language,settings}));}catch(e){}}
-let online={token:null,name:'',connected:false,sessionReady:false,polling:false,seq:0,roomId:null,roomCode:null,color:null,mode:null,status:'idle',active:false,opponent:'Opponent',clocks:{w:600000,b:600000},turnStartedAt:0,serverOffset:0,canClaimDraw:null,pendingDraw:false,players:{w:'White',b:'Black'},result:null,ignoreRoomId:null,movePending:false,syncedRoomId:null};
+let online={token:null,name:'',connected:false,sessionReady:false,polling:false,seq:0,roomId:null,roomCode:null,color:null,mode:null,status:'idle',active:false,opponent:'Opponent',playerProfiles:{w:null,b:null},clocks:{w:600000,b:600000},turnStartedAt:0,serverOffset:0,canClaimDraw:null,pendingDraw:false,players:{w:'White',b:'Black'},result:null,ignoreRoomId:null,movePending:false,syncedRoomId:null};
 let onlineClockTimer=null;
 let gameMode='cpu',difficulty='normal',playerSide='w',theme='classic',boardFlipped=false,soundOn=!!settings.sound;
 try{const pref=JSON.parse(localStorage.getItem('checkmateClubGamePrefs')||'null');if(pref&&typeof pref==='object'){
@@ -1504,6 +1504,7 @@ function renderOnlineUI(){
  $('offerDrawOnlineBtn').disabled=!online.active||!!resultNow||!moveLog.length||moveLog[moveLog.length-1]?.color!==online.color||online.pendingDraw;
  $('onlineWhiteName').textContent=online.players.w||'White';$('onlineBlackName').textContent=online.players.b||'Black';
  $('onlineMatchbar').hidden=!online.active;
+ document.dispatchEvent(new CustomEvent('cutechess:matchprofiles',{detail:{active:online.active,color:online.color,profiles:online.playerProfiles||{},players:online.players||{}}}));
  updateOnlineClocks();
 }
 function updateOnlineClocks(){
@@ -1582,13 +1583,14 @@ async function copyRoomCode(){if(!online.roomCode)return;try{await navigator.cli
 async function cancelOnlineAction(){
  const oldRoom=online.roomId;if(oldRoom)online.ignoreRoomId=oldRoom;
  try{if(online.status==='searching')await postOnline('/api/cancel-queue');if(online.roomId)await postOnline('/api/leave-room');}catch{}
- online.active=false;online.roomId=null;online.roomCode=null;online.color=null;online.mode=null;online.pendingDraw=false;online.canClaimDraw=null;online.result=null;online.syncedRoomId=null;online.movePending=false;online.clocks={w:600000,b:600000};online.turnStartedAt=0;$('roomSharePanel').classList.add('hidden');$('onlineMatchbar').hidden=true;onlineStatus('Ready for another match.','ready');if(gameMode==='online')resetGame();renderOnlineUI();
+ online.active=false;online.roomId=null;online.roomCode=null;online.color=null;online.mode=null;online.playerProfiles={w:null,b:null};online.pendingDraw=false;online.canClaimDraw=null;online.result=null;online.syncedRoomId=null;online.movePending=false;online.clocks={w:600000,b:600000};online.turnStartedAt=0;$('roomSharePanel').classList.add('hidden');$('onlineMatchbar').hidden=true;onlineStatus('Ready for another match.','ready');if(gameMode==='online')resetGame();renderOnlineUI();
 }
 function leaveOnlineRoom(silent=false){
  if(online.roomId)online.ignoreRoomId=online.roomId;
  if(online.token&&online.sessionReady){postOnline('/api/leave-room').catch(()=>{});postOnline('/api/cancel-queue').catch(()=>{});}
- online.active=false;online.roomId=null;online.roomCode=null;online.color=null;online.mode=null;online.pendingDraw=false;online.canClaimDraw=null;online.syncedRoomId=null;online.movePending=false;$('onlineMatchbar').hidden=true;
+ online.active=false;online.roomId=null;online.roomCode=null;online.color=null;online.mode=null;online.playerProfiles={w:null,b:null};online.pendingDraw=false;online.canClaimDraw=null;online.syncedRoomId=null;online.movePending=false;$('onlineMatchbar').hidden=true;
  if(!silent)onlineStatus('Left the online room.','ready');
+ renderOnlineUI();
 }
 async function offerOnlineDraw(){if(!online.active||resultNow)return;try{await postOnline('/api/offer-draw');online.pendingDraw=true;renderOnlineUI();toast(language==='th'?'ส่งข้อเสนอเสมอแล้ว':'Draw offer sent.');}catch(err){toast(err.message);}}
 async function sendOnlineMove(move){
@@ -1606,7 +1608,7 @@ function handleOnlineEvent(event){
   return;
  }
  if(event.type==='room_expired'){
-  online.roomId=null;online.roomCode=null;online.active=false;online.color=null;online.mode=null;online.syncedRoomId=null;
+  online.roomId=null;online.roomCode=null;online.active=false;online.color=null;online.mode=null;online.playerProfiles={w:null,b:null};online.syncedRoomId=null;
   onlineStatus(language==='th'?'ห้องหมดอายุแล้ว · สร้างห้องใหม่ได้':'Private room expired · Create a new room.','ready');renderOnlineUI();return;
  }
  if(event.type==='room_created'){
@@ -1614,7 +1616,7 @@ function handleOnlineEvent(event){
  }
  if(event.type==='match_found'){
   if(online.ignoreRoomId===d.roomId)return;online.ignoreRoomId=null;
-  online.roomId=d.roomId;online.roomCode=d.code||online.roomCode;online.mode=d.mode;online.color=d.color;online.opponent=d.opponent||'Opponent';online.active=true;online.result=null;online.pendingDraw=false;online.movePending=false;playerSide=d.color;boardFlipped=d.color==='b';controllerCursorView=controllerStartView();gameOverRecorded=false;resultNow=null;
+  online.roomId=d.roomId;online.roomCode=d.code||online.roomCode;online.mode=d.mode;online.color=d.color;online.playerProfiles=d.playerProfiles||online.playerProfiles;online.opponent=d.opponent||'Opponent';online.active=true;online.result=null;online.pendingDraw=false;online.movePending=false;playerSide=d.color;boardFlipped=d.color==='b';controllerCursorView=controllerStartView();gameOverRecorded=false;resultNow=null;
   onlineStatus(`Matched · ${online.opponent} · You play ${d.color==='w'?'White':'Black'}.`,'matched');renderOnlineUI();return;
  }
  if(event.type==='game_state'){
@@ -1627,7 +1629,7 @@ function handleOnlineEvent(event){
    const from=squareIndexFromName(latest.from),to=squareIndexFromName(latest.to);
    if(from>=0&&to>=0)animateMove({from,to});
   }
-  online.roomId=d.roomId;online.roomCode=d.code||online.roomCode;online.mode=d.mode||online.mode;online.active=!!(d.players?.w&&d.players?.b);online.color=d.color||online.color;online.players=d.players||online.players;online.opponent=d.opponent||online.opponent;online.clocks=d.clocks||online.clocks;online.turnStartedAt=d.turnStartedAt||Date.now();online.serverOffset=(d.serverNow||Date.now())-Date.now();online.canClaimDraw=d.canClaimDraw||null;online.result=d.result||null;online.pendingDraw=!!d.pendingDrawBy&&d.pendingDrawBy!==online.color;online.movePending=false;
+  online.roomId=d.roomId;online.roomCode=d.code||online.roomCode;online.mode=d.mode||online.mode;online.active=!!(d.players?.w&&d.players?.b);online.color=d.color||online.color;online.players=d.players||online.players;online.playerProfiles=d.playerProfiles||online.playerProfiles;online.opponent=d.opponent||online.opponent;online.clocks=d.clocks||online.clocks;online.turnStartedAt=d.turnStartedAt||Date.now();online.serverOffset=(d.serverNow||Date.now())-Date.now();online.canClaimDraw=d.canClaimDraw||null;online.result=d.result||null;online.pendingDraw=!!d.pendingDrawBy&&d.pendingDrawBy!==online.color;online.movePending=false;
   if(online.color)playerSide=online.color;
   if(d.position){position={board:d.position.board.map(row=>row.slice()),turn:d.position.turn,castling:{...d.position.castling},ep:d.position.ep,halfmove:d.position.halfmove,fullmove:d.position.fullmove};}
   moveLog=incomingHistory.map(m=>({san:m.san,from:squareIndexFromName(m.from),to:squareIndexFromName(m.to),color:m.color,captured:m.captured||null,promotion:m.promotion||null}));
