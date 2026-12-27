@@ -16,4 +16,7 @@ for (const marker of ['</html>', '/api/quick-match', '/api/create-room', '/api/j
 }
 const spriteCount = html.split('data:image/png;base64,').length - 1;
 if (spriteCount < 36) throw new Error('Expected all 36 embedded chess-piece images, found ' + spriteCount);
-for (const marker of ['navigator.getGamepads', 'function controllerStartView()', 'touch-action:none']) {\n  if (!html.includes(marker)) throw new Error('Cross-device control validation failed: missing ' + marker);\n}\nconsole.log('V15 frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images.');
+for (const marker of ['navigator.getGamepads', 'function controllerStartView()', 'touch-action:none']) {
+  if (!html.includes(marker)) throw new Error('Cross-device control validation failed: missing ' + marker);
+}
+console.log('V15 frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images.');
