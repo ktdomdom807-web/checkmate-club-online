@@ -1,0 +1,72 @@
+name: V14 CI
+
+on:
+  push:
+    branches:
+      - feature/v14-foundation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: checkmate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d checkmate_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/checkmate_test
+      NODE_ENV: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --omit=dev
+      - name: Validate original frontend and V14 account UI
+        run: npm run build
+      - name: Run syntax and chess-engine tests
+        run: npm test
+      - name: Start application
+        shell: bash
+        run: |
+          node server.cjs > /tmp/checkmate-club.log 2>&1 &
+          echo $! > /tmp/checkmate-club.pid
+          for i in {1..40}; do
+            if curl --silent --fail http://127.0.0.1:3000/api/health > /tmp/checkmate-health.json; then
+              cat /tmp/checkmate-health.json
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/checkmate-club.log
+          exit 1
+      - name: Test deployment and static account UI
+        run: npm run test:deploy
+        env:
+          BASE_URL: http://127.0.0.1:3000
+      - name: Test guest online multiplayer compatibility
+        run: npm run test:online
+        env:
+          BASE_URL: http://127.0.0.1:3000
+      - name: Test account and PostgreSQL flows
+        run: npm run test:auth
+        env:
+          BASE_URL: http://127.0.0.1:3000
+      - name: Show application logs on failure
+        if: failure()
+        run: cat /tmp/checkmate-club.log
