@@ -221,11 +221,12 @@ async function restorePersistentRooms() {
       pendingDrawBy: row.pending_draw_by,
       clockTimer: null,
       disconnectTimers: {},
-      offline: { w: true, b: true }
+      offline: { w: false, b: false }
     };
     rooms.set(room.id, room);
     if (room.players.w && room.players.b) setRoomClockTimer(room);
   }
+  for (const room of rooms.values()) ensureRoomOnlineStatus(room);
   console.log('[database] Restored ' + result.rows.length + ' active room(s).');
 }
 
@@ -344,7 +345,7 @@ function setRoomClockTimer(room) {
   if (room.result || room.players.w === null || room.players.b === null) return;
   const side = room.state.turn;
   const delay = Math.max(0, room.clocks[side]);
-  room.clockTimer = setTimeout(() => { settleClock(room); if (room.result) broadcastState(room); }, delay + 10);
+  room.clockTimer = setTimeout(() => { settleClock(room); }, delay + 10);
   room.clockTimer.unref?.();
 }
 function settleClock(room) {
@@ -353,7 +354,7 @@ function settleClock(room) {
   const elapsed = Math.max(0, now - room.turnStartedAt);
   room.clocks[side] = Math.max(0, room.clocks[side] - elapsed);
   room.turnStartedAt = now;
-  if (room.clocks[side] <= 0) awardOnFlagFall(room, side); else setRoomClockTimer(room);
+  if (room.clocks[side] <= 0) { awardOnFlagFall(room, side); broadcastState(room); } else setRoomClockTimer(room);
 }
 function stateFor(room, token) {
   const color = sideOf(room, token), opponentColor = Engine.opposite(color);
@@ -567,23 +568,31 @@ function handleApi(req, res, url) {
       if (roomForPlayer(player)) return fail(res, 'You are already in a match.', 409);
       removeFromQueue(token);
       let opponentToken = null;
-      while (quickQueue.length) {
+      const queuedCount = quickQueue.length;
+      for (let index = 0; index < queuedCount; index++) {
         const candidate = quickQueue.shift(), candidatePlayer = livePlayer(candidate);
-        if (candidate !== token && candidatePlayer && !roomForPlayer(candidatePlayer)) { opponentToken = candidate; break; }
+        if (candidate === token || !candidatePlayer || roomForPlayer(candidatePlayer)) continue;
+        const sameAccount = player.accountId && candidatePlayer.accountId &&
+          Number(player.accountId) === Number(candidatePlayer.accountId);
+        if (sameAccount) {
+          quickQueue.push(candidate);
+          continue;
+        }
+        opponentToken = candidate;
+        break;
       }
       if (!opponentToken) {
-        quickQueue.push(token); player.queueState = 'searching'; emit(player, 'queue_status', { status: 'searching' });
+        quickQueue.push(token); player.queueState = 'searching';
+        emit(player, 'queue_status', { status: 'searching' });
+        await persistOnlinePlayer(player);
         return json(res, 200, { ok: true, status: 'searching' });
       }
-      const candidatePlayer = players.get(opponentToken);
-      if (player.accountId && candidatePlayer?.accountId && Number(player.accountId) === Number(candidatePlayer.accountId)) {
-        return fail(res, 'You cannot match against the same account.', 409);
-      }
       const room = makeRoom(token, opponentToken, 'quick');
+      await persistRoom(room);
       return json(res, 200, { ok: true, status: 'matched', roomId: room.id });
     }
     if (url.pathname === '/api/cancel-queue') {
-      removeFromQueue(token); player.queueState = 'idle'; emit(player, 'queue_status', { status: 'cancelled' }); return json(res, 200, { ok: true });
+      removeFromQueue(token); player.queueState = 'idle'; await persistOnlinePlayer(player); emit(player, 'queue_status', { status: 'cancelled' }); return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/create-room') {
       if (!rateAllowed(req, 'create-room', 12, 60_000, player.token)) return fail(res, 'Please wait before creating another room.', 429);
@@ -595,7 +604,7 @@ function handleApi(req, res, url) {
       room.repetitions[Engine.positionKey(room.state)] = 1;
       rooms.set(id, room); player.roomId = id; player.queueState = 'private-waiting';
       await persistOnlinePlayer(player);
-      persistRoom(room);
+      await persistRoom(room);
       emit(player, 'room_created', { code, roomId: id }); return json(res, 200, { ok: true, code, roomId: id });
     }
     if (url.pathname === '/api/join-room') {
