@@ -334,7 +334,7 @@ function flushPoll(player) {
   if (!waiter.res.destroyed) json(waiter.res, 200, { events, seq: player.seq, serverNow: Date.now() });
 }
 function pollPlayer(player, since, waitMs, res) {
-  player.lastSeen = Date.now();
+  markPlayerOnline(player);
   const events = player.events.filter(e => e.seq > since);
   if (events.length || waitMs <= 0) return json(res, 200, { events, seq: player.seq, serverNow: Date.now() });
   if (player.waiter) {
