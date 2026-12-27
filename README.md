@@ -1,6 +1,6 @@
-# CHECKMATE CLUB ONLINE V16
+# CHECKMATE CLUB ONLINE V17
 
-Online chess with Quick Match, private rooms, server-side legal move validation, a 10+0 clock, mandatory player accounts for online play, PostgreSQL-backed profiles and progress, completed game records, and active-room recovery.
+Online chess with Quick Match, private rooms, server-side legal move validation, responsive premium UI, mandatory player accounts for online play, PostgreSQL-backed profiles and progress, completed game records, and active-room recovery.
 
 ## Accounts
 
