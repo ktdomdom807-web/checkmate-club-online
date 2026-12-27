@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
-const BASE=(process.env.BASE_URL||'http://127.0.0.1:3000').replace(/\\/$/,'');
+const rawBase=process.env.BASE_URL||'http://127.0.0.1:3000';
+const BASE=rawBase.endsWith('/')?rawBase.slice(0,-1):rawBase;
 async function post(path,body){const r=await fetch(BASE+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return {status:r.status,data:await r.json().catch(()=>({}))};}
 async function poll(token){const r=await fetch(BASE+'/api/poll?token='+encodeURIComponent(token)+'&since=0&wait=0');return r.json();}
 (async()=>{
