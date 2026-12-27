@@ -25,4 +25,4 @@ if (spriteCount < 36) throw new Error('Expected all 36 embedded chess-piece imag
 for (const marker of ['navigator.getGamepads', 'function controllerStartView()', 'touch-action:none']) {
   if (!html.includes(marker)) throw new Error('Cross-device control validation failed: missing ' + marker);
 }
-console.log('V16 frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images.');
+console.log('V17 frontend verified: ' + Buffer.byteLength(html) + ' bytes, ' + spriteCount + ' piece images.');
