@@ -41,6 +41,12 @@ function rawRequest(path, headers = {}) {
     assert.ok(html.includes(marker), 'Missing ' + marker);
   }
 
+  const premiumUi = await fetch(BASE + '/premium.css?v=17');
+  assert.equal(premiumUi.status, 200);
+  const premiumCss = await premiumUi.text();
+  assert.ok(premiumCss.includes('@media(max-width:760px)'));
+  assert.ok(premiumCss.includes('.cmc-account-card{'));
+
   const accountUi = await fetch(BASE + '/account.js');
   assert.equal(accountUi.status, 200);
   assert.ok((await accountUi.text()).includes('/api/auth/register'));
