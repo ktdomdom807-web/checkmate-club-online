@@ -24,6 +24,9 @@ async function request(path, { method = 'GET', body, cookie } = {}) {
   const password = 'Checkmate-V14-Test-Only!';
   const displayName = 'V14 Test User';
 
+  const anonymousSession = await request('/api/session', { method: 'POST', body: { token: crypto.randomUUID(), name: 'Guest' } });
+  assert.equal(anonymousSession.response.status, 401, 'anonymous players must not start online sessions');
+
   const invalid = await request('/api/auth/register', {
     method: 'POST',
     body: { username: 'x', displayName, password }
@@ -109,7 +112,7 @@ async function request(path, { method = 'GET', body, cookie } = {}) {
   const anonymous = await request('/api/auth/me', { cookie: loggedOut.cookie || login.cookie });
   assert.equal(anonymous.data.authenticated, false);
 
-  console.log('V14 account registration, login, profile, progress, history, session linking, self-play prevention and logout tests passed.');
+  console.log('V16 account registration, login, profile, progress, history, session linking, self-play prevention and logout tests passed.');
 })().catch(error => {
   console.error(error);
   process.exit(1);
