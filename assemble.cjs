@@ -7,7 +7,7 @@ const html = fs.readFileSync(file, 'utf8');
 const accountFile = path.join(__dirname, 'public', 'account.js');
 if (!fs.existsSync(accountFile)) throw new Error('Missing public/account.js');
 const accountJs = fs.readFileSync(accountFile, 'utf8');
-for (const marker of ['/api/auth/me', '/api/auth/register', '/api/auth/link-player']) {
+for (const marker of ['/api/auth/me', '/api/auth/register', '/api/auth/link-player', 'auth-required', 'data-provider', 'cmcPlayerId']) {
   if (!accountJs.includes(marker)) throw new Error('Account UI validation failed: missing ' + marker);
 }
 if (Buffer.byteLength(html) < 3_000_000) throw new Error('The complete chess frontend is missing or incomplete.');
