@@ -1,10 +1,7 @@
 'use strict';
 const fs=require('node:fs');
-const path=require('node:path');
-const dir=path.join(__dirname,'public');
-const parts=fs.readdirSync(dir).filter(n=>/^index\.html\.part\d+$/.test(n)).sort();
-if(!parts.length) throw new Error('No HTML source parts found');
-const html=parts.map(n=>fs.readFileSync(path.join(dir,n),'utf8')).join('');
-if(!html.includes('<html') || !html.includes('</html>')) throw new Error('Assembled HTML is incomplete');
-fs.writeFileSync(path.join(dir,'index.html'),html);
-console.log(`Assembled ${parts.length} HTML parts (${Buffer.byteLength(html)} bytes)`);
+const p='public/index.html';
+if(!fs.existsSync(p)) throw new Error('Missing public/index.html');
+const html=fs.readFileSync(p,'utf8');
+if(!html.includes('</html>') || !html.includes('/api/quick-match')) throw new Error('Online frontend is incomplete');
+console.log('Frontend ready:',Buffer.byteLength(html),'bytes');
