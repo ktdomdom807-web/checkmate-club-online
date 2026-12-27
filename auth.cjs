@@ -150,6 +150,46 @@ async function handleAuthRequest(req, res, url, body = {}, rateLimit = () => tru
     return true;
   }
 
+  if (route === '/api/auth/history' && req.method === 'GET') {
+    try {
+      const account = await getAuthenticatedAccount(req);
+      if (!account) {
+        sendJson(res, 401, { ok: false, error: 'Please sign in first.' });
+        return true;
+      }
+      const history = await pool.query(
+        `SELECT room_id, white_name, black_name, white_account_id, black_account_id,
+                mode, result_type, winner_color, move_history, started_at, finished_at
+           FROM game_history
+          WHERE white_account_id = $1 OR black_account_id = $1
+          ORDER BY finished_at DESC
+          LIMIT 25`,
+        [account.id]
+      );
+      const games = history.rows.map(row => {
+        const isWhite = Number(row.white_account_id) === Number(account.id);
+        const color = isWhite ? 'w' : 'b';
+        const won = row.winner_color == null ? null : row.winner_color === color;
+        return {
+          roomId: row.room_id,
+          opponent: isWhite ? row.black_name : row.white_name,
+          color,
+          mode: row.mode,
+          result: row.result_type,
+          outcome: won === null ? 'draw' : won ? 'win' : 'loss',
+          moves: row.move_history || [],
+          startedAt: row.started_at,
+          finishedAt: row.finished_at
+        };
+      });
+      sendJson(res, 200, { ok: true, games });
+    } catch (error) {
+      console.error('[auth] match history lookup failed:', error.message);
+      sendJson(res, 503, { ok: false, error: 'Could not load match history right now.' });
+    }
+    return true;
+  }
+
   if (req.method !== 'POST') {
     sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
     return true;
