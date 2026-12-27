@@ -7,6 +7,12 @@ const html = fs.readFileSync(file, 'utf8');
 const accountFile = path.join(__dirname, 'public', 'account.js');
 if (!fs.existsSync(accountFile)) throw new Error('Missing public/account.js');
 const accountJs = fs.readFileSync(accountFile, 'utf8');
+const premiumCssFile = path.join(__dirname, 'public/premium.css');
+if (!fs.existsSync(premiumCssFile)) throw new Error('Missing premium responsive stylesheet.');
+const premiumCss = fs.readFileSync(premiumCssFile, 'utf8');
+for (const marker of ['.topbar{', '.layout{', '@media(max-width:760px)', '.cmc-account-card{']) {
+  if (!premiumCss.includes(marker)) throw new Error('Premium UI validation failed: missing ' + marker);
+}
 for (const marker of ['/api/auth/me', '/api/auth/register', '/api/auth/link-player', 'auth-required', 'data-provider', 'cmcPlayerId']) {
   if (!accountJs.includes(marker)) throw new Error('Account UI validation failed: missing ' + marker);
 }
