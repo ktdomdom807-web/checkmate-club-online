@@ -808,7 +808,7 @@ async function startServer() {
       retry.unref?.();
     }
   }
-  server.listen(PORT, HOST, () => console.log('Checkmate Club Online V16 listening on http://' + HOST + ':' + PORT));
+  server.listen(PORT, HOST, () => console.log('Checkmate Club Online V17 listening on http://' + HOST + ':' + PORT));
 }
 startServer().catch(error => {
   console.error('[startup] database initialization failed:', error.message);
