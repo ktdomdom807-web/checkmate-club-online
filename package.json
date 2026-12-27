@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.cjs",
     "build": "node assemble.cjs",
-    "test": "node --check server.cjs && node --check chess-engine.cjs && node tests/perft.cjs",
+    "test": "node --check server.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check tests/perft.cjs && node tests/perft.cjs",
     "test:online": "node tests/online-smoke.cjs",
     "test:deploy": "node tests/deploy-smoke.cjs"
   },
