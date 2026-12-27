@@ -42,6 +42,17 @@ async function waitForText(page, selector, expected, timeoutMs = 5000) {
   throw new Error('Timed out waiting for text "' + expected + '" in ' + selector + '.');
 }
 
+async function waitForFocusedSquare(page, expectedSquare, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastFocused = null;
+  while (Date.now() < deadline) {
+    lastFocused = await page.locator('.square.controller-focus').first().getAttribute('data-sq').catch(() => null);
+    if (lastFocused === String(expectedSquare)) return;
+    await delay(80);
+  }
+  throw new Error('Controller focus expected square ' + expectedSquare + ' but last focused square was ' + lastFocused + '.');
+}
+
 async function run() {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -131,7 +142,7 @@ async function run() {
       await waitForText(page, '#controllerStatus', 'Controller connected');
       await waitForWhitePawn(page);
       await page.locator('[data-side="b"]').click();
-      await page.locator('.square[data-sq="12"].controller-focus').waitFor({ state: 'visible', timeout: 5000 });
+      await waitForFocusedSquare(page, 12);
       assert.deepEqual(pageErrors, [], 'gamepad path should not emit browser runtime errors');
       await context.close();
     }
