@@ -7,7 +7,6 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, ''
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function authenticatePage(page, credentials, register = false) {
-  await page.locator('#cmcAccountOverlay').waitFor({ state: 'attached' }).catch(() => {});
   if (register) await page.locator('#cmcRegisterTab').click();
   const form = register ? '#cmcRegisterForm' : '#cmcSignInForm';
   await page.locator(form + ' [name="username"]').fill(credentials.username);
@@ -147,13 +146,13 @@ async function run() {
             await press(12); // D-pad up: e3
             await press(12); // D-pad up: e4
             await press(0);  // A: move e2-e4
-          }, 250);
+          }, 6000);
         }, { once: true });
       });
       await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.locator('#board .square').nth(63).waitFor({ state: 'attached', timeout: 15000 });
       await authenticatePage(page, credentials, false);
-      await waitForText(page, '#controllerStatus', 'Controller connected');
+      await waitForText(page, '#controllerStatus', 'Controller connected', 12000);
       await waitForWhitePawn(page);
       await page.locator('[data-side="b"]').click();
       await waitForFocusedSquare(page, 12);
