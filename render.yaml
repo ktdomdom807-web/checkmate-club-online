@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: checkmate-club-online
+    runtime: node
+    plan: free
+    numInstances: 1
+    buildCommand: npm install --omit=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
