@@ -1009,7 +1009,7 @@ function configureMode(mode){
  if(mode!=='online')resetGame();else{cancelBotTurn();position=START();undoStack=[];moveLog=[];captures={w:[],b:[]};repetitions={};updateRepetitions();selectedSquare=null;selectedMoves=[];hintMove=null;resultNow=null;gameOverRecorded=false;render();renderOnlineUI();ensureOnlineSession();}
 }
 function changeTheme(next){if(!['classic','christmas','halloween'].includes(next))return;theme=next;saveGamePreferences();document.body.dataset.theme=theme;const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=theme==='christmas'?'#123d2b':theme==='halloween'?'#25172f':'#0b1c14';document.querySelectorAll('.skin-btn').forEach(b=>b.classList.toggle('active',b.dataset.skin===theme));renderBoard();}
-function changeSide(next){playerSide=next;boardFlipped=next==='b';saveGamePreferences();controllerCursorView=controllerStartView();document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('active',b.dataset.side===next));resetGame();}
+function changeSide(next){playerSide=next;boardFlipped=next==='b';saveGamePreferences();controllerCursorView=controllerStartView();controllerFocusVisible=gamepadConnected||controllerFocusVisible;document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('active',b.dataset.side===next));resetGame();}
 let controllerCursorView=52,controllerFocusVisible=false,gamepadConnected=false;
 function controllerActualSquare(){return boardFlipped?63-controllerCursorView:controllerCursorView;}
 function controllerStartView(){const side=gameMode==='online'?(online.color||playerSide):(gameMode==='cpu'?playerSide:'w');const actual=side==='b'?12:52;return boardFlipped?63-actual:actual;}
@@ -1439,7 +1439,7 @@ function pollGamepad(){
 }
 window.addEventListener('gamepadconnected',onGamepadConnected);
 window.addEventListener('gamepaddisconnected',onGamepadDisconnected);
-function initGamepad(){try{const pads=navigator.getGamepads?navigator.getGamepads():[];const pad=Array.from(pads||[]).find(Boolean);if(pad){gamepadIndex=pad.index;gamepadConnected=true;updateControllerStatus();startGamepadLoop();}else updateControllerStatus();}catch(e){updateControllerStatus();}}
+function initGamepad(){try{const pads=navigator.getGamepads?navigator.getGamepads():[];const pad=Array.from(pads||[]).find(Boolean);if(pad){gamepadIndex=pad.index;gamepadConnected=true;controllerCursorView=controllerStartView();controllerFocusVisible=true;updateControllerStatus();startGamepadLoop();renderBoard();}else updateControllerStatus();}catch(e){updateControllerStatus();}}
 
 // Recompute the board edge from the actual viewport (including mobile browser chrome).
 function updateResponsiveLayout(){
