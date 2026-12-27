@@ -1,13 +1,13 @@
 {
-  "name": "cute-chess-pixel-v21",
-  "version": "21.0.0",
+  "name": "cute-chess-pixel-v22",
+  "version": "22.0.0",
   "private": true,
-  "description": "Cute Chess Pixel with responsive board layout, game review, PGN/FEN tools, live profiles and ranked matchmaking.",
+  "description": "Cute Chess Pixel with full-screen responsive boards, working game drawers, animated cosmic scenes, game review and PGN/FEN tools.",
   "main": "server.cjs",
   "scripts": {
     "start": "node server.cjs",
     "build": "node assemble.cjs",
-    "test": "node --check server.cjs && node --check public/social.js && node --check social.cjs && node --check public/social.js && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node --check tests/browser-smoke.cjs && node tests/perft.cjs",
+    "test": "node --check server.cjs && node --check public/social.js && node --check social.cjs && node --check public/social.js && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node --check tests/browser-smoke.cjs && node tests/perft.cjs && node tests/ui-v22-smoke.cjs",
     "test:online": "node tests/online-smoke.cjs",
     "test:deploy": "node tests/deploy-smoke.cjs",
     "test:auth": "node tests/auth-smoke.cjs",
