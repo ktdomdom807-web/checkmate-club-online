@@ -478,10 +478,10 @@ function applyPlayerMove(player, body, res) {
   room.pendingDrawBy = null; room.turnStartedAt = now;
   room.result = Engine.getGameResult(room.state, room.repetitions);
   if (room.result) cancelRoomTimer(room); else setRoomClockTimer(room);
-  broadcastState(room); json(res, 200, { ok: true });
+  broadcastState(room); await persistRoom(room); json(res, 200, { ok: true });
 }
 function handleApi(req, res, url) {
-  if (url.pathname === '/api/auth/me' && req.method === 'GET') {
+  if ((url.pathname === '/api/auth/me' || url.pathname === '/api/auth/history') && req.method === 'GET') {
     Auth.handleAuthRequest(req, res, url, {}, rateAllowed).catch(error => {
       console.error('[auth] request failed:', error.message);
       fail(res, 'Account request failed.', 500);
@@ -606,19 +606,23 @@ function handleApi(req, res, url) {
       const room = [...rooms.values()].find(r => r.mode === 'private' && r.code === code && !r.players.b && !r.result);
       if (!room) return fail(res, 'Room not found or already full.', 404);
       if (room.players.w === token) return fail(res, 'You cannot join your own room.', 409);
+      const hostPlayer = players.get(room.players.w);
+      if (player.accountId && hostPlayer?.accountId && Number(player.accountId) === Number(hostPlayer.accountId)) {
+        return fail(res, 'You cannot join a room using the same account.', 409);
+      }
       room.players.b = token; player.roomId = room.id; player.queueState = 'matched';
       const host = players.get(room.players.w); if (host) host.queueState = 'matched';
       for (const color of ['w', 'b']) {
         const t = room.players[color], p = players.get(t);
         emit(p, 'match_found', { roomId: room.id, code, mode: 'private', color, opponent: players.get(room.players[Engine.opposite(color)])?.name || 'Opponent' });
       }
-      setRoomClockTimer(room); broadcastState(room); return json(res, 200, { ok: true, roomId: room.id, code });
+      setRoomClockTimer(room); broadcastState(room); await persistRoom(room); return json(res, 200, { ok: true, roomId: room.id, code });
     }
     if (url.pathname === '/api/move') return applyPlayerMove(player, body, res);
     if (url.pathname === '/api/resign') {
       const room = requireRoom(player, res); if (!room) return;
       settleClock(room); if (room.result) return fail(res, 'The game has ended.', 409);
-      const color = sideOf(room, token); room.result = { type: 'resign', winner: Engine.opposite(color) }; cancelRoomTimer(room); broadcastState(room); return json(res, 200, { ok: true });
+      const color = sideOf(room, token); room.result = { type: 'resign', winner: Engine.opposite(color) }; cancelRoomTimer(room); broadcastState(room); await persistRoom(room); return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/offer-draw') {
       const room = requireRoom(player, res); if (!room) return;
@@ -626,7 +630,7 @@ function handleApi(req, res, url) {
       const color = sideOf(room, token), last = room.history[room.history.length - 1];
       if (!last || last.color !== color) return fail(res, 'Offer a draw after making a move.', 409);
       if (room.pendingDrawBy) return fail(res, 'A draw offer is already pending.', 409);
-      room.pendingDrawBy = color; persistRoom(room); emit(players.get(room.players[Engine.opposite(color)]), 'draw_offer', { from: player.name }); return json(res, 200, { ok: true });
+      room.pendingDrawBy = color; await persistRoom(room); emit(players.get(room.players[Engine.opposite(color)]), 'draw_offer', { from: player.name }); return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/respond-draw') {
       const room = requireRoom(player, res); if (!room) return;
@@ -635,7 +639,7 @@ function handleApi(req, res, url) {
       const accept = !!body.accept, offeredBy = room.pendingDrawBy; room.pendingDrawBy = null;
       if (accept) { room.result = { type: 'agree', winner: null }; cancelRoomTimer(room); }
       else { persistRoom(room); emit(players.get(room.players[offeredBy]), 'draw_declined', { by: player.name }); }
-      broadcastState(room); return json(res, 200, { ok: true });
+      broadcastState(room); await persistRoom(room); return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/claim-draw') {
       const room = requireRoom(player, res); if (!room) return;
@@ -644,7 +648,7 @@ function handleApi(req, res, url) {
       if (color !== room.state.turn) return fail(res, 'Only the player to move may claim a draw.', 409);
       const claim = Engine.claimableDraw(room.state, room.repetitions);
       if (!claim) return fail(res, 'There is no valid draw claim.', 409);
-      room.result = { type: claim, winner: null }; cancelRoomTimer(room); broadcastState(room); return json(res, 200, { ok: true });
+      room.result = { type: claim, winner: null }; cancelRoomTimer(room); broadcastState(room); await persistRoom(room); return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/claim-intended') {
       const room = requireRoom(player, res); if (!room) return;
@@ -662,7 +666,7 @@ function handleApi(req, res, url) {
       const claim = Engine.claimableDraw(next, trial);
       if (!claim || claim !== body.claim) return fail(res, 'The declared move does not create a valid draw claim.', 409);
       room.result = { type: claim, winner: null, declaredMove: `${Engine.squareName(from)}-${Engine.squareName(to)}` };
-      room.pendingDrawBy = null; cancelRoomTimer(room); broadcastState(room); return json(res, 200, { ok: true, claim });
+      room.pendingDrawBy = null; cancelRoomTimer(room); broadcastState(room); await persistRoom(room); return json(res, 200, { ok: true, claim });
     }
     if (url.pathname === '/api/leave-room') {
       removeFromQueue(token);
@@ -672,7 +676,7 @@ function handleApi(req, res, url) {
         const color = sideOf(room, token); clearDisconnectTimer(room, color); cancelRoomTimer(room);
         if (!room.players.b) { rooms.delete(room.id); player.roomId = null; player.queueState = 'idle'; await deletePersistedRoom(room.id, room); await persistOnlinePlayer(player); return json(res, 200, { ok: true }); }
         if (!room.result) room.result = { type: 'resign', winner: Engine.opposite(color) };
-        broadcastState(room); player.roomId = null; player.queueState = 'idle'; await persistOnlinePlayer(player);
+        broadcastState(room); await persistRoom(room); player.roomId = null; player.queueState = 'idle'; await persistOnlinePlayer(player);
         setTimeout(() => { if (rooms.get(room.id) === room) { cancelRoomTimer(room); rooms.delete(room.id); deletePersistedRoom(room.id, room); for (const t of Object.values(room.players)) { const p = players.get(t); if (p) { p.roomId = null; persistOnlinePlayer(p).catch(() => {}); } } } }, 60_000).unref?.();
       }
       return json(res, 200, { ok: true });
