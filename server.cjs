@@ -8,6 +8,7 @@ const zlib = require('node:zlib');
 const Engine = require('./chess-engine.cjs');
 const db = require('./database.cjs');
 const Auth = require('./auth.cjs');
+const Social = require('./social.cjs');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -21,6 +22,7 @@ const SWEEP_INTERVAL_MS = 5_000;
 const rooms = new Map();
 const players = new Map();
 const quickQueue = [];
+const rankedQueue = [];
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_PLAYERS = 5000;
 const MAX_ROOMS = 2000;
@@ -105,6 +107,24 @@ async function archiveFinishedRoom(room) {
       await updateAccount(white?.accountId, 'w');
       if (!white?.accountId || Number(white.accountId) !== Number(black?.accountId)) {
         await updateAccount(black?.accountId, 'b');
+      }
+      if (room.mode === 'ranked' && white?.accountId && black?.accountId &&
+          Number(white.accountId) !== Number(black.accountId)) {
+        const rated = await client.query(
+          'SELECT id, rating FROM accounts WHERE id = ANY($1::bigint[]) FOR UPDATE',
+          [[white.accountId, black.accountId]]
+        );
+        const ratings = new Map(rated.rows.map(row => [Number(row.id), Number(row.rating || 1200)]));
+        const whiteRating = ratings.get(Number(white.accountId)) || 1200;
+        const blackRating = ratings.get(Number(black.accountId)) || 1200;
+        const expectedWhite = 1 / (1 + Math.pow(10, (blackRating - whiteRating) / 400));
+        const actualWhite = room.result?.winner === 'w' ? 1 : room.result?.winner === 'b' ? 0 : 0.5;
+        const delta = Math.round(32 * (actualWhite - expectedWhite));
+        await client.query('UPDATE accounts SET rating = GREATEST(100, rating + $2), updated_at = NOW() WHERE id = $1', [white.accountId, delta]);
+        await client.query('UPDATE accounts SET rating = GREATEST(100, rating - $2), updated_at = NOW() WHERE id = $1', [black.accountId, delta]);
+        const whitePlayer = players.get(room.players.w), blackPlayer = players.get(room.players.b);
+        if (whitePlayer) whitePlayer.rating = Math.max(100, whiteRating + delta);
+        if (blackPlayer) blackPlayer.rating = Math.max(100, blackRating - delta);
       }
     }
     await client.query('DELETE FROM active_rooms WHERE room_id = $1', [room.id]);
@@ -328,6 +348,7 @@ function pollPlayer(player, since, waitMs, res) {
 }
 function removeFromQueue(token) {
   for (let i = quickQueue.length - 1; i >= 0; i--) if (quickQueue[i] === token) quickQueue.splice(i, 1);
+  for (let i = rankedQueue.length - 1; i >= 0; i--) if (rankedQueue[i] === token) rankedQueue.splice(i, 1);
 }
 function livePlayer(token) {
   const p = players.get(token);
@@ -386,7 +407,7 @@ function settleClockForBroadcastGuard(room) {
   }
 }
 function makeRoom(host, guest, mode, code = null) {
-  const id = randomCode(12), white = mode === 'quick' && Math.random() < 0.5 ? guest : host, black = white === host ? guest : host;
+  const id = randomCode(12), white = (mode === 'quick' || mode === 'ranked') && Math.random() < 0.5 ? guest : host, black = white === host ? guest : host;
   const state = Engine.START();
   const room = {
     id, code, mode, players: { w: white, b: black }, state,
@@ -407,7 +428,12 @@ function clearDisconnectTimer(room, color) {
   delete room.disconnectTimers[color];
 }
 function markPlayerOnline(player) {
-  player.lastSeen = Date.now();
+  const now = Date.now();
+  player.lastSeen = now;
+  if (db.pool && db.isReady() && now - Number(player.lastPersistedAt || 0) > 15000) {
+    player.lastPersistedAt = now;
+    persistOnlinePlayer(player).catch(error => console.error('[database] online presence refresh failed:', error.message));
+  }
   const room = roomForPlayer(player);
   if (room) {
     const color = sideOf(room, player.token);
@@ -503,14 +529,16 @@ function handleApi(req, res, url) {
         let player = players.get(token);
         if (!player) {
           if (players.size >= MAX_PLAYERS) return fail(res, 'The server is full right now. Please try again later.', 503);
-          player = { token, name: safeName(account.display_name), accountId: Number(account.id), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' };
+          player = { token, name: safeName(account.display_name), accountId: Number(account.id), rating: Number(account.rating || 1200), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' };
           players.set(token, player);
         } else {
           player.accountId = Number(account.id);
           player.name = safeName(account.display_name);
+          player.rating = Number(account.rating || 1200);
           player.lastSeen = Date.now();
         }
         await persistOnlinePlayer(player);
+        player.lastPersistedAt = Date.now();
         const room = roomForPlayer(player);
         if (room) broadcastState(room);
         return json(res, 200, { ok: true, linked: true, name: player.name });
@@ -530,8 +558,16 @@ function handleApi(req, res, url) {
       fail(res, 'Account request failed.', 500);
     });
   }
+  if (url.pathname.startsWith('/api/social/')) {
+    if (req.method !== 'GET' && req.method !== 'POST') return fail(res, 'Method not allowed.', 405);
+    const task = req.method === 'GET' ? Promise.resolve({}) : readBody(req);
+    return task.then(body => Social.handleSocialRequest(req, res, url, body, rateAllowed)).catch(error => {
+      console.error('[social] request failed:', error.message);
+      fail(res, 'Social request failed. Please try again.', 500);
+    });
+  }
   if (url.pathname === '/api/health' && req.method === 'GET') {
-    return json(res, 200, { ok: true, name: 'Checkmate Club Online', version: 17, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
+    return json(res, 200, { ok: true, name: 'Cute Chess Pixel', version: 18, database: db.isReady() ? 'connected' : (db.pool ? 'unavailable' : 'not-configured') });
   }
   if (url.pathname === '/api/poll' && req.method === 'GET') {
     const token = tokenFrom(req), p = getPlayer(token);
@@ -559,9 +595,10 @@ function handleApi(req, res, url) {
       if (!players.has(token) && players.size >= MAX_PLAYERS) return fail(res, 'The server is full right now. Please try again later.', 503);
       let p = players.get(token);
       if (p && p.accountId && Number(p.accountId) !== Number(account.id)) return fail(res, 'This game session belongs to another account. Sign out and create a new session.', 409);
-      if (!p) { p = { token, name: safeName(account.display_name), accountId: Number(account.id), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' }; players.set(token, p); }
-      else { p.name = safeName(account.display_name); p.accountId = Number(account.id); markPlayerOnline(p); }
+      if (!p) { p = { token, name: safeName(account.display_name), accountId: Number(account.id), rating: Number(account.rating || 1200), lastSeen: Date.now(), roomId: null, events: [], seq: 0, waiter: null, queueState: 'idle' }; players.set(token, p); }
+      else { p.name = safeName(account.display_name); p.accountId = Number(account.id); p.rating = Number(account.rating || 1200); markPlayerOnline(p); }
       await persistOnlinePlayer(p);
+      p.lastPersistedAt = Date.now();
       const room = roomForPlayer(p);
       if (room) {
         const color = sideOf(room, token);
@@ -599,6 +636,38 @@ function handleApi(req, res, url) {
       const room = makeRoom(token, opponentToken, 'quick');
       await persistRoom(room);
       return json(res, 200, { ok: true, status: 'matched', roomId: room.id });
+    }
+    if (url.pathname === '/api/ranked-match') {
+      if (!rateAllowed(req, 'ranked-match', 20, 60_000, player.token)) return fail(res, 'Please wait before searching again.', 429);
+      if (rooms.size >= MAX_ROOMS) return fail(res, 'The server is busy right now. Please try again later.', 503);
+      if (roomForPlayer(player)) return fail(res, 'Leave your current match first.', 409);
+      removeFromQueue(token);
+      const ownRating = Number(player.rating || 1200);
+      let bestIndex = -1, bestDifference = Infinity;
+      for (let index = 0; index < rankedQueue.length; index++) {
+        const candidateToken = rankedQueue[index];
+        const candidate = livePlayer(candidateToken);
+        if (!candidate || roomForPlayer(candidate)) { rankedQueue.splice(index, 1); index--; continue; }
+        if (candidateToken === token || Number(candidate.accountId) === Number(player.accountId)) continue;
+        const difference = Math.abs(Number(candidate.rating || 1200) - ownRating);
+        const waited = Math.max(Date.now() - Number(candidate.rankedQueueAt || Date.now()), Date.now() - Number(player.rankedQueueAt || Date.now()));
+        const allowedDifference = 200 + Math.min(600, Math.floor(waited / 10000) * 75);
+        if (difference <= allowedDifference && difference < bestDifference) { bestDifference = difference; bestIndex = index; }
+      }
+      if (bestIndex < 0) {
+        rankedQueue.push(token);
+        player.queueState = 'ranked-searching';
+        player.rankedQueueAt = Date.now();
+        await persistOnlinePlayer(player);
+        emit(player, 'queue_status', { status: 'ranked-searching' });
+        return json(res, 200, { ok: true, status: 'searching', rating: ownRating });
+      }
+      const opponentToken = rankedQueue.splice(bestIndex, 1)[0];
+      const opponent = players.get(opponentToken);
+      if (!opponent || roomForPlayer(opponent)) return fail(res, 'The opponent is no longer available. Search again.', 409);
+      const room = makeRoom(token, opponentToken, 'ranked');
+      await persistRoom(room);
+      return json(res, 200, { ok: true, status: 'matched', roomId: room.id, rating: ownRating });
     }
     if (url.pathname === '/api/cancel-queue') {
       removeFromQueue(token); player.queueState = 'idle'; await persistOnlinePlayer(player); emit(player, 'queue_status', { status: 'cancelled' }); return json(res, 200, { ok: true });
@@ -725,7 +794,7 @@ function loadStaticAsset(file, callback) {
     const ext = path.extname(file).toLowerCase();
     let identity = raw;
     if (ext === '.html') {
-      identity = Buffer.from(raw.toString('utf8').replace('</head>', '<link rel="stylesheet" href="/premium.css?v=17"></head>').replace('</body>', '<script defer src="/account.js"></script></body>'));
+      identity = Buffer.from(raw.toString('utf8').replace('</head>', '<link rel="stylesheet" href="/premium.css?v=18"></head>').replace('</body>', '<script defer src="/account.js?v=18"></script><script defer src="/social.js?v=18"></script></body>'));
     }
     const mime = staticMime(ext);
     const compressible = /^(text\/|application\/(javascript|json|xml))/.test(mime);
@@ -808,7 +877,7 @@ async function startServer() {
       retry.unref?.();
     }
   }
-  server.listen(PORT, HOST, () => console.log('Checkmate Club Online V17 listening on http://' + HOST + ':' + PORT));
+  server.listen(PORT, HOST, () => console.log('Cute Chess Pixel V18 listening on http://' + HOST + ':' + PORT));
 }
 startServer().catch(error => {
   console.error('[startup] database initialization failed:', error.message);

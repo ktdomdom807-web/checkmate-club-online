@@ -29,6 +29,7 @@ async function initializeDatabase() {
       id BIGSERIAL PRIMARY KEY,
       username VARCHAR(18) NOT NULL UNIQUE,
       display_name VARCHAR(18) NOT NULL,
+      avatar_id VARCHAR(24) NOT NULL DEFAULT 'cat',
       password_salt TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       rating INTEGER NOT NULL DEFAULT 1200,
@@ -91,6 +92,17 @@ async function initializeDatabase() {
   ].join(';\n') + ';';
 
   await pool.query(schema);
+  await pool.query("ALTER TABLE accounts ADD COLUMN IF NOT EXISTS avatar_id VARCHAR(24) NOT NULL DEFAULT 'cat'");
+  await pool.query([
+    "CREATE TABLE IF NOT EXISTS friends (account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, friend_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(account_id, friend_id), CHECK(account_id <> friend_id))",
+    "CREATE INDEX IF NOT EXISTS friends_friend_idx ON friends(friend_id)",
+    "CREATE TABLE IF NOT EXISTS friend_requests (id BIGSERIAL PRIMARY KEY, from_account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, to_account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, status VARCHAR(16) NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), responded_at TIMESTAMPTZ, CHECK(from_account_id <> to_account_id), CHECK(status IN ('pending','accepted','declined','cancelled')))",
+    "CREATE UNIQUE INDEX IF NOT EXISTS friend_requests_pending_pair_idx ON friend_requests (LEAST(from_account_id, to_account_id), GREATEST(from_account_id, to_account_id)) WHERE status = 'pending'",
+    "CREATE INDEX IF NOT EXISTS friend_requests_inbox_idx ON friend_requests(to_account_id, status, created_at DESC)",
+    "CREATE TABLE IF NOT EXISTS game_invites (id BIGSERIAL PRIMARY KEY, from_account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, to_account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, room_id VARCHAR(32) NOT NULL, room_code VARCHAR(12) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '5 minutes'), responded_at TIMESTAMPTZ, CHECK(from_account_id <> to_account_id), CHECK(status IN ('pending','accepted','declined','expired')))",
+    "CREATE INDEX IF NOT EXISTS game_invites_inbox_idx ON game_invites(to_account_id, status, expires_at)",
+    "CREATE INDEX IF NOT EXISTS online_players_account_updated_idx ON online_players(account_id, updated_at DESC)"
+  ].join(';') + ';');
   await pool.query('DELETE FROM account_sessions WHERE expires_at <= NOW()');
   initialized = true;
   console.log('[database] PostgreSQL schema is ready.');

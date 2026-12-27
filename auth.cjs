@@ -58,6 +58,7 @@ function publicProfile(row) {
     id: Number(row.id),
     username: row.username,
     displayName: row.display_name,
+    avatarId: row.avatar_id || 'cat',
     rating: Number(row.rating || 1200),
     gamesPlayed: Number(row.games_played || 0),
     wins: Number(row.wins || 0),

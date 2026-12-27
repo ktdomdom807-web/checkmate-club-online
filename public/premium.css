@@ -141,3 +141,34 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid #f5d58d!importan
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* V18 — CUTE CHESS PIXEL: pixel interface and full-board viewport fit. */
+:root{--bg:#101a2b;--panel:#1a2d42;--panel2:#20394d;--line:#5b8790;--muted:#a5c9c6;--text:#fff4dc;--gold:#ffe2a1;--gold2:#dba86b}
+html,body{background:#101827!important;color:#fff3dc!important}
+body{font-family:"Courier New",monospace!important;background:linear-gradient(180deg,#1c3048 0%,#101a2b 70%,#0a1422 100%)!important}
+button,select,input,.panel,.topbar,.board-frame,.modal,.status-card,.progress-card,.captured-pieces,.moves-box,.cmc-account-card{border-radius:3px!important}
+button,select,input{font-family:"Courier New",monospace!important}button{box-shadow:2px 2px 0 #050b14}
+.topbar{border:2px solid #527b89;background:#182b40;box-shadow:5px 5px 0 #07101c;padding:10px 13px}
+.brand-mark{border:2px solid #ffdfa0;background:#b87e55;color:#fff4d5;box-shadow:3px 3px 0 #091320}
+.brand-name{font-family:"Courier New",monospace!important;color:#ffdfa6;letter-spacing:.08em}.brand-sub{color:#a9d5cf}
+.icon-btn,.small-btn,.mode-tab,.button-grid button,.side-choice button,.skin-btn{border:2px solid #527f8d;background:#223c52;color:#f7f1df;box-shadow:2px 2px 0 #07101c}
+.icon-btn:hover,.small-btn:hover,.button-grid button:hover:not(:disabled){border-color:#ffe0a0;background:#36546a;transform:translate(-1px,-1px)}
+.primary-btn,.modal-actions .confirm{border:2px solid #fff0bb;background:#e9bd7b;color:#35251a;box-shadow:3px 3px 0 #07101c}
+.panel{border:2px solid #527d87;background:#1a2f44;box-shadow:4px 4px 0 #07101c}
+.section-label,.eyebrow{color:#b9efdd;letter-spacing:.11em}
+.board-frame{padding:8px;border:3px solid #e8bd83;background:#344e61;box-shadow:5px 5px 0 #07101c}
+.board{border:2px solid #152d3c;border-radius:0!important;box-shadow:2px 2px 0 #07101c}
+.square.light{background:#f1e8d2!important}.square.dark{background:#68a58f!important}.square{overflow:hidden!important;isolation:isolate}
+.square .piece-img:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;left:50%!important;top:50%!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;transform:translate(-50%,-50%)!important;image-rendering:pixelated!important;z-index:5!important;pointer-events:none!important}
+.square .piece-img[hidden]{display:none!important}
+.board-footer{color:#b8d9d2}.board-footer strong{color:#ffe0a0}
+.status-card,.progress-card,.material-card,.captured-pieces,.moves-box{border:2px solid #4c7883;background:#1c3348;box-shadow:3px 3px 0 #07101c}
+.turn-chip{border:2px solid #e0b77e;background:#654c3c;color:#fff0c7}.moves-header{color:#c8e9d9}
+.level-mark,.quest-row b,.material-head b{color:#ffe1a1}.xp-track,.material-track{border:1px solid #5a7d83}
+.cmc-account-card{border:3px solid #e6bd7e!important;background:#1b3044!important;box-shadow:6px 6px 0 #030913!important}
+.cmc-account-avatar{border:2px solid #fff0c0!important;background:#c28b57!important}.cmc-account-submit{border:2px solid #fff0c0!important}
+.cmc-account-overlay{background:#07101cef!important}.skin-btn.active,.mode-tab.active{border-color:#ffe1a0!important;background:#76583c!important;color:#fff1cb!important}
+img{image-rendering:pixelated}
+@media(min-width:761px) and (max-height:860px){.app{padding-top:12px;padding-bottom:16px}.topbar{margin-bottom:12px}.layout{align-items:start;gap:clamp(10px,1vw,16px)}.layout>.board-column{min-width:0}.board-frame{width:min(100%,calc(100dvh - 218px),660px)!important;max-width:calc(100dvh - 218px)!important;margin-inline:auto}.board{width:100%!important;height:auto!important;aspect-ratio:1}}
+@media(max-height:700px) and (min-width:761px){.app{padding-top:6px}.topbar{padding:7px 10px;margin-bottom:8px}.board-frame{width:min(100%,calc(100dvh - 168px),590px)!important;max-width:calc(100dvh - 168px)!important}}
+@media(max-width:760px){.topbar{border:2px solid #527b89}.board-frame{border:2px solid #e8bd83}.layout{min-width:0}}

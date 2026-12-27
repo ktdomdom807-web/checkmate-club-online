@@ -1,13 +1,13 @@
 {
-  "name": "checkmate-club-online-v17",
-  "version": "17.0.0",
+  "name": "cute-chess-pixel-v18",
+  "version": "18.0.0",
   "private": true,
-  "description": "Checkmate Club Online with premium responsive UI, mandatory player accounts and cross-device online play",
+  "description": "Cute Chess Pixel with pixel-art visuals, player accounts, friends, ranked matchmaking and leaderboards.",
   "main": "server.cjs",
   "scripts": {
     "start": "node server.cjs",
     "build": "node assemble.cjs",
-    "test": "node --check server.cjs && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node --check tests/browser-smoke.cjs && node tests/perft.cjs",
+    "test": "node --check server.cjs && node --check social.cjs && node --check public/social.js && node --check database.cjs && node --check auth.cjs && node --check chess-engine.cjs && node --check assemble.cjs && node --check public/account.js && node --check tests/perft.cjs && node --check tests/browser-smoke.cjs && node tests/perft.cjs",
     "test:online": "node tests/online-smoke.cjs",
     "test:deploy": "node tests/deploy-smoke.cjs",
     "test:auth": "node tests/auth-smoke.cjs",
