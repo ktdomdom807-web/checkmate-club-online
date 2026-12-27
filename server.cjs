@@ -423,7 +423,7 @@ function serveStatic(req, res, url) {
   fs.readFile(file, (err, data) => {
     if (err) return fail(res, 'Not found.', 404);
     const ext = path.extname(file).toLowerCase();
-    const mime = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.css' ? 'text/css' : ext === '.js' ? 'text/javascript' : 'application/octet-stream';
+    const mime = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.css' ? 'text/css; charset=utf-8' : ext === '.js' ? 'text/javascript; charset=utf-8' : ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.svg' ? 'image/svg+xml' : 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': mime, 'Content-Length': data.length, 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:" });
     if (req.method === 'HEAD') return res.end();
     res.end(data);
