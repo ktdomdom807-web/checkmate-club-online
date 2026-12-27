@@ -124,3 +124,95 @@ body.cp-drawer-info .layout>.right-panel{display:flex!important}
  .cp-review-foot{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.cp-drawer-backdrop{transition:none!important}}
+
+/* V22 — drawers live at the document layer, above the full-page dimmer. */
+.cp-drawer-backdrop{
+ position:fixed;inset:0;z-index:110;background:rgba(2,8,18,.72);
+ opacity:0;visibility:hidden;pointer-events:none;
+ transition:opacity .18s ease,visibility .18s ease;
+ backdrop-filter:blur(3px);
+}
+body.cp-drawer-menu .cp-drawer-backdrop,
+body.cp-drawer-info .cp-drawer-backdrop{
+ opacity:1;visibility:visible;pointer-events:auto;
+}
+.cp-drawer-panel{
+ position:fixed!important;z-index:120!important;top:var(--cp-drawer-top,72px)!important;bottom:10px!important;
+ width:min(320px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+ max-height:none!important;margin:0!important;padding:16px!important;
+ overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin;
+ box-shadow:0 22px 70px #000d,0 0 0 1px #bce8ca35!important;
+ visibility:hidden;display:none!important;
+}
+.cp-drawer-panel.left-panel{left:10px!important;right:auto!important}
+.cp-drawer-panel.right-panel{right:10px!important;left:auto!important;flex-direction:column!important;gap:12px!important}
+body.cp-drawer-menu .cp-drawer-panel.left-panel{display:block!important;visibility:visible}
+body.cp-drawer-info .cp-drawer-panel.right-panel{display:flex!important;visibility:visible}
+.cp-drawer-panel button,.cp-drawer-panel input,.cp-drawer-panel select{position:relative;z-index:1}
+.cp-board-actions button{cursor:pointer;touch-action:manipulation}
+.cp-drawer-panel :focus-visible{outline:2px solid #ffe2a1!important;outline-offset:3px}
+.cp-nebula-field{
+ position:absolute;inset:-16%;z-index:0;overflow:hidden;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 12% 38%,#38bda522 0%,transparent 30%),
+  radial-gradient(ellipse at 85% 18%,#8274df25 0%,transparent 29%),
+  radial-gradient(ellipse at 60% 82%,#d68d4c18 0%,transparent 32%);
+ filter:saturate(1.2);
+}
+.cp-nebula-field:before,.cp-nebula-field:after{
+ content:"";position:absolute;inset:-12%;pointer-events:none;border-radius:50%;
+}
+.cp-nebula-field:before{
+ background:
+  radial-gradient(ellipse at 22% 42%,#62e1ce24 0%,transparent 26%),
+  radial-gradient(ellipse at 70% 35%,#a28bff20 0%,transparent 29%),
+  radial-gradient(ellipse at 58% 76%,#e5b56a18 0%,transparent 24%);
+ filter:blur(34px);animation:cp-v22-nebula 26s ease-in-out infinite alternate;
+}
+.cp-nebula-field:after{
+ background:
+  repeating-radial-gradient(ellipse at 50% 50%,transparent 0 64px,#c5e5ff08 67px 69px,transparent 72px 126px);
+ opacity:.4;transform:rotate(-16deg);animation:cp-v22-orbit 80s linear infinite;
+}
+.cp-nebula-orb{
+ position:absolute;display:block;width:clamp(110px,18vw,260px);height:clamp(110px,18vw,260px);
+ border-radius:50%;filter:blur(24px);opacity:.15;mix-blend-mode:screen;
+ animation:cp-v22-orb 19s ease-in-out infinite alternate;
+}
+.cp-nebula-orb.orb-1{left:4%;top:14%;background:radial-gradient(circle,#48c6b4 0%,transparent 70%)}
+.cp-nebula-orb.orb-2{left:37%;top:55%;background:radial-gradient(circle,#9379db 0%,transparent 70%);animation-delay:-7s}
+.cp-nebula-orb.orb-3{right:7%;top:10%;background:radial-gradient(circle,#dbac70 0%,transparent 70%);animation-delay:-12s}
+.cp-nebula-orb.orb-4{right:23%;bottom:1%;background:radial-gradient(circle,#53a5be 0%,transparent 70%);animation-delay:-4s}
+.cp-nebula-orb.orb-5{left:56%;top:5%;width:clamp(80px,12vw,180px);height:clamp(80px,12vw,180px);background:radial-gradient(circle,#d982a0 0%,transparent 70%);animation-delay:-10s}
+.cp-atmosphere-motes{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;contain:strict}
+.cp-star-mote{
+ position:absolute;width:var(--mote-size,2px);height:var(--mote-size,2px);display:block;
+ background:#d9f5ed;border-radius:50%;opacity:.28;box-shadow:0 0 8px #9be9dc;
+ animation:cp-v22-mote var(--duration,16s) ease-in-out var(--delay,0s) infinite alternate;
+}
+.cp-star-mote:nth-child(3n){background:#ffdf9a;box-shadow:0 0 10px #ffcf7a}
+.cp-star-mote:nth-child(4n){border-radius:0;transform:rotate(45deg)}
+.cp-shooting-star{
+ position:absolute;top:var(--meteor-top,20%);left:var(--meteor-left,20%);width:105px;height:1px;
+ opacity:0;background:linear-gradient(90deg,transparent,#e4fff8 42%,#ffe1a4 74%,transparent);
+ box-shadow:0 0 8px #bdeee8;transform:rotate(-28deg);
+ animation:cp-v22-meteor 13s linear infinite;
+}
+.cp-shooting-star.meteor-1{--meteor-top:18%;--meteor-left:14%;animation-delay:-4s}
+.cp-shooting-star.meteor-2{--meteor-top:40%;--meteor-left:62%;animation-delay:-9s;animation-duration:17s}
+.cp-shooting-star.meteor-3{--meteor-top:70%;--meteor-left:33%;animation-delay:-13s;animation-duration:21s}
+@keyframes cp-v22-nebula{0%{transform:translate3d(-3%,2%,0) scale(.94);opacity:.55}100%{transform:translate3d(4%,-3%,0) scale(1.1);opacity:1}}
+@keyframes cp-v22-orbit{from{transform:rotate(-16deg) translateX(-2%)}to{transform:rotate(344deg) translateX(2%)}}
+@keyframes cp-v22-orb{0%{transform:translate3d(-18px,8px,0) scale(.9)}100%{transform:translate3d(26px,-20px,0) scale(1.12)}}
+@keyframes cp-v22-mote{0%{translate:0 0;opacity:.12}55%{opacity:.72}100%{translate:var(--drift,12px) -25px;opacity:.22}}
+@keyframes cp-v22-meteor{0%,74%,100%{translate:0 0;opacity:0}76%{opacity:.9}82%{translate:190px 92px;opacity:0}}
+@media(max-width:760px){
+ .cp-drawer-panel{top:var(--cp-drawer-top,60px)!important;bottom:6px!important;width:min(320px,calc(100vw - 18px))!important}
+ .cp-drawer-panel.left-panel{left:6px!important}.cp-drawer-panel.right-panel{right:6px!important}
+ .cp-nebula-orb{filter:blur(30px);opacity:.12}
+ .cp-atmosphere-motes .cp-star-mote:nth-child(n+18){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .cp-nebula-field:before,.cp-nebula-field:after,.cp-nebula-orb,.cp-star-mote,.cp-shooting-star{animation:none!important}
+ .cp-drawer-backdrop{transition:none!important}
+}
