@@ -7,6 +7,8 @@ const html = fs.readFileSync(file, 'utf8');
 const accountFile = path.join(__dirname, 'public', 'account.js');
 if (!fs.existsSync(accountFile)) throw new Error('Missing public/account.js');
 const accountJs = fs.readFileSync(accountFile, 'utf8');
+const serverJs = fs.readFileSync(path.join(__dirname, 'server.cjs'), 'utf8');
+if (!serverJs.includes('premium.css?v=17')) throw new Error('Server must inject the premium responsive stylesheet.');
 const premiumCssFile = path.join(__dirname, 'public/premium.css');
 if (!fs.existsSync(premiumCssFile)) throw new Error('Missing premium responsive stylesheet.');
 const premiumCss = fs.readFileSync(premiumCssFile, 'utf8');
