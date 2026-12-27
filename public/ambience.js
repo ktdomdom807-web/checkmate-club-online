@@ -1,6 +1,8 @@
 /* V20 original low-volume chiptune and illustrated move guide. */
 (() => {
  'use strict';
+ document.title='Cute Chess Pixel — V20';
+ const versionMeta=document.querySelector('meta[name="checkmate-club-version"]');if(versionMeta)versionMeta.content='V20';
  const $ = (s,root=document) => root.querySelector(s);
  const topActions = $('.top-actions');
  const soundBtn = $('#soundBtn');
