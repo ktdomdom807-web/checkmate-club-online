@@ -6,7 +6,7 @@ services:
     region: singapore
     branch: chess-pixel-play
     rootDir: chess-pixel-play
-    buildCommand: cat source.parts/* | base64 -d > app.tar.gz && tar -xzf app.tar.gz && npm install --omit=dev
+    buildCommand: tar -xzf source.tar.gz && npm install --omit=dev
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeployTrigger: commit
